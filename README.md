@@ -102,6 +102,11 @@ All these may affect the performance of the upstream time series analysis algori
 
 
 #### Versions:
+`2.1.0`
+  * **Sequitur is no longer JVM-global**: all inference state lives in a per-run `SequiturGrammar` created by `new SAXRule()`, so concurrent inferences are isolated; output is byte-identical to 2.0.2
+  * API changes: `SAXRule.printRules()` is now an instance method; the public static `theSubstituteTable` field is removed; `SAXRule.reset()` is a deprecated no-op
+  * depends on **net.seninp:hierarchical-clustering 2.0.0** (maintained fork of `com.apporiented:hierarchical-clustering`; same Java packages) and **jmotif-sax 2.0.2**
+
 `2.0.2`
   * depends on **jmotif-sax 2.0.1**; SLF4J 2.0.9 and Logback 1.3.14 (addresses Dependabot serialization advisory on Logback 1.2.x)
 

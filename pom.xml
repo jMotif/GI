@@ -23,7 +23,7 @@
     <dependency>
       <groupId>net.seninp</groupId>
       <artifactId>jmotif-sax</artifactId>
-      <version>2.0.1</version>
+      <version>2.0.2</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -48,9 +48,9 @@
       <version>1.78</version>
     </dependency>
     <dependency>
-      <groupId>com.apporiented</groupId>
+      <groupId>net.seninp</groupId>
       <artifactId>hierarchical-clustering</artifactId>
-      <version>1.1.0</version>
+      <version>2.0.0</version>
     </dependency>
   </dependencies>
 
@@ -61,7 +61,7 @@
 
   <groupId>net.seninp</groupId>
   <artifactId>jmotif-gi</artifactId>
-  <version>2.0.2</version>
+  <version>2.1.0</version>
 
   <name>jmotif-gi</name>
   <description>An implementation of grammar inference algorithms for JMotif libraries.</description>
