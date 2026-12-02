@@ -5,7 +5,9 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed (breaking for Sequitur API consumers — next release is a MINOR bump)
+## [2.1.0] — 2026-12-02
+
+### Changed (breaking for Sequitur API consumers, hence the minor bump)
 - **Sequitur de-staticised.** All formerly JVM-global state (`SAXSymbol.theDigrams`,
   `SAXSymbol.theSubstituteTable`, `SAXRule.numRules`, `SAXRule.theRules`,
   `SAXRule.arrRuleRecords`) now lives in a per-inference **`SequiturGrammar`** context,
@@ -29,6 +31,8 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **`TestSequiturConcurrency`** — parallel-inference isolation proof (the refactor's goal).
 
 ### Changed
+- **Dependencies:** `com.apporiented:hierarchical-clustering` 1.1.0 replaced by the
+  maintained drop-in fork **`net.seninp:hierarchical-clustering` 2.0.0** (same Java packages).
 - **CI:** removed the source-install of jmotif-sax — the pom's pinned version resolves
   from Maven Central, so the source-built jar was never used (CI silently tested against
   different dependency code than local builds).
