@@ -6,7 +6,7 @@ library(scales)
 library(Cairo)
 library(dplyr)
 # data
-setwd("/home/psenin/git/jmotif-gi/src/RCode/sampler")
+setwd("src/RCode/sampler") # run from the repo root
 #
 ecg0606=read.table(gzfile("data/ecg_0606.txt.out.gz"),header=T,sep=",")
 p11=ggplot(filter(ecg0606, isCovered==1),aes(x=approxDist,y=window)) + 

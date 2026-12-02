@@ -131,4 +131,4 @@ filter(data, size==min(data$size))
 
 table(filter(data,alphabet==6))
 
-shinyapps::deployApp('/home/psenin/git/jmotif-gi/src/RCode/samplerApp')
+shinyapps::deployApp('src/RCode/samplerApp')
