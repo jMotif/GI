@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/github/license/jMotif/GI)](https://www.gnu.org/licenses/gpl-2.0.html)
 
 
-Implements Sequitur (online) and RePair (off-line) grammar induction algorithms for [Grammarviz 2.0](https://github.com/GrammarViz2/grammarviz2_site) and [SAX-VSM-G](https://github.com/seninp/sax-vsm-g). This code is released under [GPL v.2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html).
+Implements Sequitur (online) and RePair (off-line) grammar induction algorithms for [Grammarviz 2.0](https://github.com/GrammarViz2/grammarviz2_site) and [SAX-VSM-G](https://github.com/jMotif/sax-vsm-g). This code is released under [GPL v.2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html).
 
 Cross-language RePair checks (decompression round-trip and the tie-free paper example) live in [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) alongside the SAX stack tests.
 
@@ -15,9 +15,9 @@ Cross-language RePair checks (decompression round-trip and the tie-free paper ex
 [2] Larsson, N.J.; Moffat, A., [*"Offline dictionary-based compression"*](http://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=755679&isnumber=16375), Data Compression Conference, 1999. Proceedings. DCC '99 , vol., no., pp.296,305, 29-31 Mar 1999.
 
 ### Citing this work:
-If you are using this implementation for your academic work, please cite our [Grammarviz 2.0 paper](http://link.springer.com/chapter/10.1007/978-3-662-44845-8_37):
+If you are using this implementation for your academic work, please cite our [Grammarviz 2.0 paper](https://doi.org/10.1007/978-3-662-44845-8_37):
 
-[Citation] Senin, P., Lin, J., Wang, X., Oates, T., Gandhi, S., Boedihardjo, A.P., Chen, C., Frankenstein, S., Lerner, M.,  [*GrammarViz 2.0: a tool for grammar-based pattern discovery in time series*](http://www2.hawaii.edu/~senin/assets/papers/grammarviz2.pdf), ECML/PKDD Conference, 2014.
+[Citation] Senin, P., Lin, J., Wang, X., Oates, T., Gandhi, S., Boedihardjo, A.P., Chen, C., Frankenstein, S., Lerner, M.,  [*GrammarViz 2.0: a tool for grammar-based pattern discovery in time series*](https://doi.org/10.1007/978-3-662-44845-8_37), ECML/PKDD Conference, 2014.
 
 1.0 Building
 ------------
@@ -29,7 +29,7 @@ Requires **JDK 21+**. The code is written in Java and uses Maven to build it:
   	[INFO] Building jmotif-gi
 	[INFO]    task-segment: [package]
   	...
-	[INFO] Building jar: target/jmotif-gi-2.0.2.jar
+	[INFO] Building jar: target/jmotif-gi-2.1.0.jar
 	[INFO] ------------------------------------------------------------------------
 	[INFO] BUILD SUCCESSFUL
 	[INFO] ------------------------------------------------------------------------
