@@ -13,7 +13,9 @@ import net.seninp.jmotif.sax.datastructure.SAXRecords;
 
 public class AlgoSpeedTester {
 
-  private static final String INPUT_FNAME = "/Users/psenin/workspace/grammarviz2_src/data/300_signal1.txt";
+  // data/300_signal1.txt from grammarviz2_src; override with -Dinput=<file>
+  private static final String INPUT_FNAME = System.getProperty("input",
+      "../grammarviz2_src/data/300_signal1.txt");
 
   private static final int SAX_WIN_SIZE = 300;
   private static final int SAX_PAA_SIZE = 6;
