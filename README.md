@@ -9,6 +9,20 @@ Implements Sequitur (online) and RePair (off-line) grammar induction algorithms 
 
 Cross-language RePair checks (decompression round-trip and the tie-free paper example) live in [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) alongside the SAX stack tests.
 
+### Install
+
+From Maven Central (also on [GitHub Packages](https://github.com/jMotif/GI/packages)):
+
+```xml
+<dependency>
+  <groupId>net.seninp</groupId>
+  <artifactId>jmotif-gi</artifactId>
+  <version>2.1.0</version>
+</dependency>
+```
+
+Gradle: `implementation("net.seninp:jmotif-gi:2.1.0")`
+
 ### References
 [1] Nevill-Manning, C.G. and Witten, I.H., [*"Identifying Hierarchical Structure in Sequences: A linear-time algorithm"*](https://doi.org/10.1613/jair.374), Journal of Artificial Intelligence Research, 7, 67-82, (1997).
 
