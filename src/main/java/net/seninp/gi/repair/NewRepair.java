@@ -132,7 +132,7 @@ public class NewRepair {
     // LOGGER.debug(digramsQueue.toString().replace("\n",
     // "\n "));
 
-    // start the Re-Pair cycle
+    // start the RePair cycle
     //
     RepairDigramRecord entry = null;
     while ((entry = digramsQueue.dequeue()) != null) {

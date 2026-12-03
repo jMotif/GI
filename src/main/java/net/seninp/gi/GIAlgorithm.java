@@ -11,7 +11,7 @@ public enum GIAlgorithm {
   /** Sequitur. */
   SEQUITUR(0),
 
-  /** Re-Pair. */
+  /** RePair. */
   REPAIR(1);
 
   private final int algIndex;
@@ -80,7 +80,7 @@ public enum GIAlgorithm {
     case 0:
       return "Sequitur";
     case 1:
-      return "Re-Pair";
+      return "RePair";
     default:
       throw new RuntimeException("Unknown index:" + this.algIndex);
     }
