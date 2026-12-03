@@ -1,6 +1,5 @@
 package net.seninp.gi.tinker;
 
-import java.util.Date;
 import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.repair.RePairFactory;
 import net.seninp.gi.repair.RePairGrammar;
@@ -29,17 +28,17 @@ public class AlgoSpeedTester {
 
   public static void main(String[] args) throws Exception {
 
-    Date startTime = new Date();
+    long startTime = System.currentTimeMillis();
 
     double[] ts = TSProcessor.readFileColumn(INPUT_FNAME, 0, 0);
-    Date readTime = new Date();
-    System.out.println(SAXProcessor.timeToString(startTime.getTime(), readTime.getTime())
+    long readTime = System.currentTimeMillis();
+    System.out.println(SAXProcessor.timeToString(startTime, readTime)
         + ":\t read " + ts.length + " points from " + INPUT_FNAME);
 
     SAXRecords sax = sp.ts2saxViaWindow(ts, SAX_WIN_SIZE, SAX_PAA_SIZE, na.getCuts(SAX_A_SIZE),
         NumerosityReductionStrategy.NONE, SAX_NORM_THRESHOLD);
-    Date saxTime = new Date();
-    System.out.println(SAXProcessor.timeToString(readTime.getTime(), saxTime.getTime())
+    long saxTime = System.currentTimeMillis();
+    System.out.println(SAXProcessor.timeToString(readTime, saxTime)
         + ":\t discretized " + ts.length + " points into " + sax.getIndexes().size() + " words.");
 
     String str = sax.getSAXString(" ");
@@ -60,10 +59,10 @@ public class AlgoSpeedTester {
 
       // New repair
       prepareCycle();
-      Date t1 = new Date();
+      long t1 = System.currentTimeMillis();
       RePairGrammar grammar1 = RePairFactory.buildGrammar(str);
       GrammarRules rulesData1 = grammar1.toGrammarRulesData();
-      System.out.println(SAXProcessor.timeToString(t1.getTime(), (new Date()).getTime())
+      System.out.println(SAXProcessor.timeToString(t1, System.currentTimeMillis())
           + "\t inferred " + rulesData1.size() + " RePair rules..");
       // System.out.println(rulesData1.toString());
       grammar1 = null;

@@ -1,7 +1,6 @@
 package net.seninp.gi.repair;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map.Entry;
@@ -40,7 +39,7 @@ public class NewRepair {
       return grammar;
     }
 
-    Date start0 = new Date();
+    long start0 = System.currentTimeMillis();
     LOGGER.debug("input string (" + String.valueOf(countSpaces(inputStr) + 1) + " tokens) ");
 
     // two data structures
@@ -105,9 +104,9 @@ public class NewRepair {
       // go on
       stringPositionCounter++;
     }
-    Date start1 = new Date();
+    long start1 = System.currentTimeMillis();
     LOGGER.debug("tokenized input and extracted all pairs in "
-        + SAXProcessor.timeToString(start0.getTime(), start1.getTime()) + ", " + digramsTable.size()
+        + SAXProcessor.timeToString(start0, start1) + ", " + digramsTable.size()
         + " distinct pairs found");
     // LOGGER.debug("parsed the input string into the doubly linked list of tokens ...");
     // LOGGER.debug("RePair input: " + asString(symbolizedString));
@@ -126,7 +125,7 @@ public class NewRepair {
         digramsQueue.enqueue(dr);
       }
     }
-    Date start2 = new Date();
+    long start2 = System.currentTimeMillis();
 //    LOGGER.debug("built the priority queue in "
 //        + SAXProcessor.timeToString(start1.getTime(), start2.getTime()) + ", " + digramsQueue.size()
 //        + " digrams in the queue");
@@ -307,9 +306,9 @@ public class NewRepair {
 
     }
 
-    Date start3 = new Date();
+    long start3 = System.currentTimeMillis();
     LOGGER.debug("finished repair grammar construction in "
-        + SAXProcessor.timeToString(start2.getTime(), start3.getTime()));
+        + SAXProcessor.timeToString(start2, start3));
 
     // LOGGER.debug("finished RePair run ...");
     // LOGGER.debug("R0: " + asString(symbolizedString));
