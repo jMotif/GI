@@ -75,6 +75,10 @@ public class SAXMotif implements Comparable<SAXMotif> {
         + similarWith.getRuleIndex() + "\tpos: " + similarWith.getPos() + "\n\n";
   }
 
+  // Ordering is by motif length only. equals()/hashCode() deliberately stay identity-based:
+  // RuleOrganizer removes motifs from lists, and a length-based equals() would remove
+  // every motif of the same length instead of the one intended.
+  @SuppressWarnings("PMD.OverrideBothEqualsAndHashCodeOnComparable")
   public int compareTo(SAXMotif o) {
     int thisLength = this.pos.getEnd() - this.pos.getStart() + 1;
     int otherLength = o.getPos().getEnd() - o.getPos().getStart() + 1;

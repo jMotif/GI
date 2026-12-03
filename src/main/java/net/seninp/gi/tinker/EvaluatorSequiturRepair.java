@@ -4,7 +4,6 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.util.ArrayList;
-import java.util.Date;
 import net.seninp.gi.logic.GIUtils;
 import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.repair.RePairFactory;
@@ -75,13 +74,13 @@ public class EvaluatorSequiturRepair {
 
             // RePair section
             //
-            Date start = new Date();
+            long start = System.currentTimeMillis();
             RePairGrammar grammar = RePairFactory.buildGrammar(discretizedTS);
             // grammar.expandRules();
             grammar.buildIntervals(saxData, series, w);
             GrammarRules rules = grammar.toGrammarRulesData();
-            Date end = new Date();
-            long milliseconds = end.getTime() - start.getTime();
+            long end = System.currentTimeMillis();
+            long milliseconds = end - start;
 
             GrammarRules prunedRules = RulePrunerFactory.performPruning(series, rules);
 
@@ -114,12 +113,12 @@ public class EvaluatorSequiturRepair {
 
             // sequitur section
             //
-            start = new Date();
+            start = System.currentTimeMillis();
             SAXRule grammarSAX = SequiturFactory.runSequitur(discretizedTS);
             rules = grammarSAX.toGrammarRulesData();
             SequiturFactory.updateRuleIntervals(rules, saxData, true, series, w, p);
-            end = new Date();
-            milliseconds = end.getTime() - start.getTime();
+            end = System.currentTimeMillis();
+            milliseconds = end - start;
 
             prunedRules = RulePrunerFactory.performPruning(series, rules);
 
