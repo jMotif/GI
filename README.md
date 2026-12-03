@@ -124,15 +124,25 @@ These differences affect the time series analysis built on the grammar, such as 
 * API changes: `SAXRule.printRules()` is now an instance method; the public static `theSubstituteTable` field is removed; `SAXRule.reset()` is a deprecated no-op
 * depends on **net.seninp:hierarchical-clustering 2.0.0** (maintained fork of `com.apporiented:hierarchical-clustering`; same Java packages) and **jmotif-sax 2.0.2**
 
-[CHANGELOG.md](CHANGELOG.md) lists the 2.x releases.
+[CHANGELOG.md](CHANGELOG.md) lists every release, with dates, and the unreleased changes on master.
 
 ### Earlier releases
+
+`2.0.2`
+  * a PMD and SpotBugs quality gate (`-Pquality`), and fixes for the resource leaks it found
+  * RePair no longer crashes on empty, blank, or null input; `RePairGrammar.toGrammarRules()` includes the `R0 -> ...` line in its return value instead of printing it
+
+`2.0.1`
+  * depends on **jmotif-sax 2.0.1**; SLF4J 2.0.9, Logback 1.3.14
 
 `2.0.0`
   * **the build now targets Java 21** (was Java 8); depends on **jmotif-sax 2.0.0**
   * Maven dependency scopes tightened (JUnit test-only, Logback runtime); JaCoCo upgraded to 0.8.15
   * CI runs a Java 21/25 matrix; Codecov upload gated to the Java 21 leg
   * RePair paper golden test aligned with jmotif-R/saxpy (`xxx` token, `R4 xxx R4`)
+
+`1.1.0`
+  * maintenance release: jmotif-sax 1.2.0, updated dependencies, CI moved to GitHub Actions
 
 `1.0.1`
   * optimized rule pruning algorithm
