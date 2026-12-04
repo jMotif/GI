@@ -7,6 +7,53 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Fixed
+- **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
+  the series with its `nThreshold` argument but computed `approxDist` with the CLI's static
+  `RulePrunerParameters.SAX_NORM_THRESHOLD` (0.01). Callers passing another threshold got
+  the distance at 0.01: GrammarViz's GUI sampler passes its session default 0.05,
+  `GrammarVizAnomaly` its `--threshold`, and the tinker tool `PaperWindowSampler` 0.001.
+  `sample` now uses `nThreshold` for both. **Results change:** `SampledPoint.getApproxDist()`,
+  and so its `toString()` and `toLogString()`, for any threshold other than 0.01. On ecg0606,
+  TEK14 and nprs43 at 0.05 (window 60-150, PAA 4-6, alphabet 3-4, both algorithms), 32 of 72
+  points changed, by up to 7.2%. Grammar size, pruning, coverage and reduction do not depend
+  on `approxDist` and are unchanged. `RulePrunerPrinter` passes the same static field that
+  `sample` used, so its output is unchanged at every threshold.
+- **Logging binding passed to consumers (GI-19):** releases 0.8.6 and earlier and 1.1.0 to
+  2.1.1 declared `logback-classic` (compile scope up to 2.0.0, runtime from 2.0.1; 0.9.0 to
+  1.0.1 declared none), so Maven passed it on and every application that depends on
+  jmotif-gi got Logback as an SLF4J provider; with another provider on the classpath, SLF4J
+  warns and picks one of them. It is now `optional`: tests and the `-P single` jar keep it, and
+  consumers no longer inherit it. An application that relied on the inherited binding and
+  declares none of its own now gets SLF4J's no-op logger and a warning. GrammarViz declares
+  Logback itself and is not affected.
+- **Stale SimpleLogger configuration (GI-19):** the jar shipped `simplelogger.properties`
+  since 0.9.0, although jmotif-gi has no SimpleLogger binding; its comments named
+  jmotif-sax test classes. It is removed. The `-P single` jar still contains the copy that
+  the jmotif-sax 2.0.3 jar ships, until a jmotif-sax release removes it (audit SAX-23).
+
+### Build
+- **Version:** master is now `2.1.2-SNAPSHOT`. It carried the released version `2.1.1`
+  after the release, so a `mvn install` from master put unreleased code into the local
+  repository under the released coordinates.
+- **CI (GI-7):** the quality job no longer clones jMotif/SAX master and runs
+  `mvn install` on it. The build job did the same from 2026-07-09 to 07-26. Whenever SAX
+  master carried the version GI pins, the installed jar took the place of the released one,
+  and the quality job could save it into the Maven cache that the ubuntu build job restores
+  (both use one cache key). This happened twice with code that differed from the release:
+  - From 2026-07-20 to 07-22, SAX master was still labelled 2.0.1, GI's pin, and carried
+    unreleased changes to classes GI uses: 836a318 (`SAXProcessor` approximation distance),
+    b924ea8 (`TSProcessor` mean, variance and SD) and 20c5bca (`SAXProcessor`,
+    `SAXWorker`). GI master CI on f7f5e89, 2c8dcb3 and 7633630 built and tested against that
+    code in both jobs. All three runs passed; whether any result differs against the
+    released 2.0.1 was not measured.
+  - On 2026-12-03, SAX master was labelled 2.0.2, GI's pin, and carried unreleased changes
+    in classes GI does not use (discord search, tinker tools).
+
+  The job now resolves the pinned jmotif-sax from Maven Central, as the build job and every
+  consumer do. `TestBuildConfig` fails if any workflow `run:` step, including one folded over
+  several lines, runs `mvn ... install`. The 2.1.0 entry below is corrected.
+
 ## [2.1.1] — 2026-12-04
 
 ### Changed
@@ -56,7 +103,10 @@ history kept in the README.
   maintained drop-in fork **`net.seninp:hierarchical-clustering` 2.0.0** (same Java packages).
 - **CI:** removed the source-install of jmotif-sax — the pom's pinned version resolves
   from Maven Central, so the source-built jar was never used (CI silently tested against
-  different dependency code than local builds).
+  different dependency code than local builds). *Correction:* the source-built jar was used.
+  From 2026-07-09 until jmotif-sax master moved to 2.0.2 on 07-22, the install carried the
+  pinned version 2.0.1, and the build job tested against it. The step was removed from the
+  build job only; the quality job kept it until GI-7 (see Unreleased).
 - **CI:** dropped the SonarCloud job and pom properties (stale token failed every run).
 
 ## [2.0.2] — 2026-07-22

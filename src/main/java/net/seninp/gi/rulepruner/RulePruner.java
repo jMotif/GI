@@ -86,9 +86,8 @@ public class RulePruner {
     // compute SAX approximation distance
     //
     double approximationDistance = sp.approximationDistancePAA(ts, windowSize, paaSize,
-        RulePrunerParameters.SAX_NORM_THRESHOLD)
-        + sp.approximationDistanceAlphabet(ts, windowSize, paaSize, alphabetSize,
-            RulePrunerParameters.SAX_NORM_THRESHOLD);
+        nThreshold)
+        + sp.approximationDistanceAlphabet(ts, windowSize, paaSize, alphabetSize, nThreshold);
     logStr.append(dfSize.format(approximationDistance)).append(COMMA);
     res.setApproxDist(approximationDistance);
 
