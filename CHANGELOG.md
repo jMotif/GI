@@ -67,8 +67,8 @@ sets.
   **Results change, on fully covered series too.** On 56 grammars of this release (ecg0606,
   TEK14, nprs43 and ten random walks; Sequitur and RePair; EXACT and NONE), compared with the
   2.1.1 loop on the same grammars, the pruned sets cover the same points in all 56. They hold
-  fewer rules in 35, the same number in 17 (the same rules in 3 of them), and more in 4 (by
-  one or two); 801 rules in all became 573. 20 of the 21 fully covered cases change, for
+  fewer rules in 35, the same number in 17 (the same rules in 3 of them), and one more in 4;
+  801 rules in all became 573. 20 of the 21 fully covered cases change, for
   example ecg0606 with Sequitur, window 100, PAA 4, alphabet 4, EXACT: R17, R43, R46, R50, R55,
   R58 become R1, R17, R43, R46. GrammarViz's `TestGrammarReductor` golden (`RulePruner.sample`
   on ecg0606, Sequitur, window 100, PAA 5, alphabet 4, EXACT: 70 rules, 8 after pruning) is
