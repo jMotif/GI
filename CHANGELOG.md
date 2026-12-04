@@ -7,6 +7,18 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Fixed
+- **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
+  the series with its `nThreshold` argument but computed `approxDist` with the CLI's static
+  `RulePrunerParameters.SAX_NORM_THRESHOLD` (0.01). Callers passing another threshold got
+  the distance at 0.01; GrammarViz's GUI sampler passes its session default 0.05. `sample`
+  now uses `nThreshold` for both. **Results change:** `SampledPoint.getApproxDist()`, and so
+  its `toString()` and `toLogString()`, for any threshold other than 0.01. On ecg0606, TEK14
+  and nprs43 at 0.05 (window 60-150, PAA 4-6, alphabet 3-4, both algorithms), 32 of 72
+  points changed, by up to 7.2%. Grammar size, pruning, coverage and reduction do not depend
+  on `approxDist` and are unchanged, as is `approxDist` at 0.01, which `RulePrunerPrinter`
+  uses by default.
+
 ### Build
 - **Version:** master is now `2.1.2-SNAPSHOT`. It carried the released version `2.1.1`
   after the release, so a `mvn install` from master put unreleased code into the local
