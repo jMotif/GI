@@ -60,11 +60,13 @@ public class RulePruningAlgorithm {
   }
 
   /**
-   * @return rule with optimal cover, or null if none found (no more coverage left).
+   * @return rule with optimal cover, or null if no rule covers a point not yet covered.
    */
   private GrammarRuleRecord findRuleWithOptimalCover() {
     GrammarRuleRecord bestRule = null;
-    double bestDelta = Integer.MIN_VALUE;
+    // a rule must have a positive delta, i.e. cover at least one new point; a zero-gain rule
+    // would only make other used rules redundant and swap them out
+    double bestDelta = 0.0;
 
     for (GrammarRuleRecord rule : grammarRules) {
       int id = rule.getRuleNumber();
