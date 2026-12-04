@@ -35,6 +35,8 @@
       <artifactId>logback-classic</artifactId>
       <version>1.6.8</version>
       <scope>runtime</scope>
+      <!-- optional: tests and the -P single jar get a binding; consumers choose their own -->
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
