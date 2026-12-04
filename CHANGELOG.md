@@ -7,8 +7,9 @@ history kept in the README.
 
 ## [Unreleased] — 2.2.0
 
-The next release is 2.2.0: the first five entries change results. RePair grammars, rule
-intervals and yields, and pruned rule sets differ from 2.1.1.
+The next release is 2.2.0: the first four entries change results. RePair grammars, rule
+intervals and yields differ from 2.1.1, and so do results built on them, such as pruned rule
+sets.
 
 ### Changed results
 - **RePair rule intervals under EXACT and MINDIST (GI-2):** since the first release (0.0.1,
@@ -49,16 +50,6 @@ intervals and yields, and pruned rule sets differ from 2.1.1.
   `abcd accd` becomes R1, at tokens 38, 66, 68 and 92, where GrammarViz 3.0.7 takes
   `aacd abcd`. `RepairDigramRecord` gains a three-argument constructor and
   `getFirstOccurrence()`; the two-argument constructor sets the leftmost occurrence to 0.
-- **Rule pruning stops at zero gain (GI-6):** since 0.4.0 (2015), the greedy pruning loop
-  took the best remaining rule even when it covered no new point. On a series the rules do not
-  cover completely, it ran once per rule, and a zero-gain rule could make rules already chosen
-  redundant, which were then dropped. It now stops when no rule covers a new point. **Results
-  change** on series with uncovered points. On 56 grammars (ecg0606, TEK14, nprs43 and ten
-  random walks; Sequitur and RePair; EXACT and NONE), 33 pruned rule sets changed, all on
-  series with coverage below 1: 28 hold more rules than before (up to 2.2 times as many), 5
-  the same number. The pruned sets cover the same points as before in all 56. The 21 fully
-  covered cases, GrammarViz's ecg0606 golden among them, are unchanged. GrammarViz's
-  parameter sampler and RRAPRUNED use this pruning.
 
 ### Unchanged, now tested
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
