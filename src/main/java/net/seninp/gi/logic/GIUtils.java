@@ -34,6 +34,53 @@ public class GIUtils {
   }
 
   /**
+   * Counts the words (terminals) in an expanded rule string. Sequitur's expanded strings end with
+   * a space and RePair's do not; both give the same count.
+   * 
+   * @param str the space-separated string.
+   * @return the number of words, 0 for a null or blank string.
+   */
+  public static int countWords(String str) {
+    if (null == str || str.trim().isEmpty()) {
+      return 0;
+    }
+    return str.trim().split("\\s+").length;
+  }
+
+  /**
+   * Maps a rule occurrence in the SAX string onto the time series interval it covers, for SAX
+   * words made with a sliding window. Sequitur and RePair both build rule intervals with this
+   * method.
+   *
+   * <p>
+   * The word at string index {@code i} starts at series position {@code wordStarts.get(i)}. With
+   * numerosity reduction (EXACT, MINDIST) it stands for every window from its own start up to, not
+   * including, the start of the next kept word; with NONE, for its own window only. The interval is
+   * the union of all windows the occurrence's words stand for: it starts at the first word's start
+   * and ends, exclusive, at {@code wordStarts.get(i + wordCount) + windowSize - 1}, the end of the
+   * last window before the next word. An occurrence that ends with the last word ends at the
+   * series end. The end is clamped at {@code seriesLength}.
+   *
+   * @param wordStarts the series position of each word, in string order
+   *        ({@code SAXRecords.getAllIndices()}).
+   * @param firstWord the string index of the occurrence's first word.
+   * @param wordCount the number of words in the occurrence (the rule's yield).
+   * @param windowSize the sliding window size.
+   * @param seriesLength the time series length.
+   * @return the interval, 0-based, start inclusive, end exclusive.
+   */
+  public static RuleInterval toTimeSeriesInterval(List<Integer> wordStarts, int firstWord,
+      int wordCount, int windowSize, int seriesLength) {
+    int start = wordStarts.get(firstWord);
+    int nextWord = firstWord + wordCount;
+    int end = seriesLength;
+    if (nextWord < wordStarts.size()) {
+      end = Math.min(seriesLength, wordStarts.get(nextWord) + windowSize - 1);
+    }
+    return new RuleInterval(start, end);
+  }
+
+  /**
    * Run a quick scan along the time series coverage to find a zeroed intervals.
    * 
    * @param coverageArray the coverage to analyze.

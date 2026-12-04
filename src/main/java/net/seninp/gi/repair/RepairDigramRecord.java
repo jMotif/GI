@@ -14,15 +14,30 @@ public class RepairDigramRecord implements Comparable<RepairDigramRecord> {
   // and its observed frequency
   protected int freq;
 
+  // the position of its leftmost occurrence in the current string; breaks frequency ties
+  protected int first;
+
   /**
-   * Constructor.
+   * Constructor. The leftmost occurrence is set to 0.
    * 
    * @param key the digram string.
    * @param frequency digram's frequency.
    */
   public RepairDigramRecord(String key, int frequency) {
+    this(key, frequency, 0);
+  }
+
+  /**
+   * Constructor.
+   * 
+   * @param key the digram string.
+   * @param frequency digram's frequency.
+   * @param firstOccurrence the position of the digram's leftmost occurrence in the string.
+   */
+  public RepairDigramRecord(String key, int frequency, int firstOccurrence) {
     this.str = key;
     this.freq = frequency;
+    this.first = firstOccurrence;
   }
 
   /**
@@ -55,6 +70,15 @@ public class RepairDigramRecord implements Comparable<RepairDigramRecord> {
    */
   public int getFrequency() {
     return this.freq;
+  }
+
+  /**
+   * The leftmost occurrence getter.
+   * 
+   * @return the position of the digram's leftmost occurrence in the current string.
+   */
+  public int getFirstOccurrence() {
+    return this.first;
   }
 
   public String toString() {

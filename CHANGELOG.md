@@ -5,7 +5,61 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 Dates are those of the release tags. The entries before 2.0.0 summarize the release
 history kept in the README.
 
-## [Unreleased]
+## [Unreleased] — 2.2.0
+
+The next release is 2.2.0: the first four entries change results. RePair grammars, rule
+intervals and yields differ from 2.1.1, and so do results built on them, such as pruned rule
+sets.
+
+### Changed results
+- **RePair rule intervals under EXACT and MINDIST (GI-2):** since the first release (0.0.1,
+  2015; the method was then the static `RePairRule.buildIntervals`),
+  `RePairGrammar.buildIntervals` ended each rule occurrence after the first window of its last
+  SAX word. With numerosity reduction a kept word stands for every window up to the
+  next kept word, so each occurrence lost up to that run length minus one points at its end.
+  Sequitur's `updateRuleIntervals` was right. Both now build intervals with one method,
+  `GIUtils.toTimeSeriesInterval`: an occurrence covers every window its words stand for;
+  positions are 0-based, the end is exclusive and at most the series length, as `RuleInterval`
+  now documents. In the audit's example (n 20, w 4, words at 0, 3, 5, 9, 12 = `a b a b c`),
+  RePair gave `a b` the intervals [0, 7) and [5, 13); it now gives [0, 8) and [5, 15), as
+  Sequitur does. **Results change** for RePair with EXACT or MINDIST, the GrammarViz GUI
+  default: intervals are longer, so the rule density curve, zero-coverage (anomaly) intervals
+  and pruning move. Pruned sets can change a lot: on nprs43 (RePair, window 100, PAA 4,
+  alphabet 4, EXACT) the pruned set grows from 27 to 67 rules, because the longer intervals
+  cover the whole series (0.9998 before, 1.0 now) and the pruning loop then stops before the
+  zero-gain steps that used to drop rules (GI-6, a separate change). With NONE nothing
+  changes. Sequitur's `updateRuleIntervals` is unchanged.
+- **`SequiturFactory.getRulePositionsByRuleNum` at the series end (GI-2):** since 0.0.1, an
+  occurrence that ends with the last SAX word ended at `length - 1`, where
+  `updateRuleIntervals` uses `length`. It now uses the same method, so the two agree.
+- **Rule yield (GI-28):** since 0.0.1, `GrammarRuleRecord.getRuleYield()` was the number of
+  terminals for Sequitur rules and one less for RePair rules: RePair counted the spaces of an
+  expanded string that has no trailing space. Both now count terminals by splitting the
+  string (`GIUtils.countWords`). **Results change** for RePair: every rule's yield is one
+  higher, and GrammarViz's YIELD coverage view and rule-marker shading change for RePair.
+  Sequitur yields are unchanged. The expanded strings keep their formats (Sequitur's end with
+  a space, RePair's do not), as `getExpandedRuleString` now documents.
+- **RePair frequency ties (GI-24, #33):** when several digrams shared the highest frequency,
+  RePair took one in `HashMap` and `HashSet` iteration order, at least since `NewRepair` in
+  0.9.0 (2016); the bucketed queue of 2.0.0 kept that order. It now takes the digram whose
+  leftmost occurrence in the current string comes first: `RepairPriorityQueue` orders digrams
+  by frequency, then leftmost occurrence, and each frequency update carries the new leftmost
+  occurrence. saxpy (seninp/saxpy#30) and jmotif-R (jMotif/jmotif-R#54) use the same rule.
+  On 503 strings (200 random token strings, 300 SAX strings of seeded random walks, two of
+  ecg0606, and the jmotif-conformance seed-152 string), Java and saxpy#30 now build the same
+  grammar (R0, and each rule's number, expansion and occurrences) on all 503; before, on all
+  82 strings without a tie and 31 of the 421 with one. **Results change** on any input with a
+  tie, which is most SAX strings: rule numbering, and often the rules themselves. The README's
+  RePair example now gives R1 `abc abc` (was `cba cba`), with the same R0 `R4 xxx R4`. For
+  jmotif-conformance `rra_rw300_seed152_exact_tail` (window 30, PAA 4, alphabet 4, EXACT),
+  `abcd accd` becomes R1, at tokens 38, 66, 68 and 92, where GrammarViz 3.0.7 takes
+  `aacd abcd`. `RepairDigramRecord` gains a three-argument constructor and
+  `getFirstOccurrence()`; the two-argument constructor sets the leftmost occurrence to 0.
+
+### Unchanged, now tested
+- **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
+  so `a a a` gives R0 `R1 a` with R1 at 0. saxpy and jmotif-R did the opposite and now follow
+  Java. `TestRePairOrder` pins it.
 
 ### Fixed
 - **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
@@ -33,9 +87,9 @@ history kept in the README.
   the jmotif-sax 2.0.3 jar ships, until a jmotif-sax release removes it (audit SAX-23).
 
 ### Build
-- **Version:** master is now `2.1.2-SNAPSHOT`. It carried the released version `2.1.1`
-  after the release, so a `mvn install` from master put unreleased code into the local
-  repository under the released coordinates.
+- **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes
+  above). It carried the released version `2.1.1` after the release, so a `mvn install` from
+  master put unreleased code into the local repository under the released coordinates.
 - **CI (GI-7):** the quality job no longer clones jMotif/SAX master and runs
   `mvn install` on it. The build job did the same from 2026-07-09 to 07-26. Whenever SAX
   master carried the version GI pins, the installed jar took the place of the released one,
@@ -53,6 +107,14 @@ history kept in the README.
   The job now resolves the pinned jmotif-sax from Maven Central, as the build job and every
   consumer do. `TestBuildConfig` fails if any workflow `run:` step, including one folded over
   several lines, runs `mvn ... install`. The 2.1.0 entry below is corrected.
+
+### Docs
+- **README:** the Sequitur and RePair table is regenerated from the series in
+  `src/resources/test-data` with this code. The old table did not match 2.1.1 either: for
+  example, it gave NPRS 43 as 4,000 points (the file has 18,020) and ECG 0606 as 67 Sequitur
+  rules (2.1.1 finds 68). This release moves RePair's rule counts (by up to 8) and coverage
+  depth (by 0.2 to 1.0). Times are now the best of three runs on one machine; the old ones came from
+  another. The RePair example output is updated for the tie rule.
 
 ## [2.1.1] — 2026-12-04
 

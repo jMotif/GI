@@ -113,6 +113,9 @@ public class GrammarRuleRecord implements Serializable {
   }
 
   /**
+   * The rule's terminals, separated by a space. Sequitur's expanded strings end with a space and
+   * RePair's do not; use {@link GIUtils#countWords(String)} to count the terminals.
+   * 
    * @return expanded textual representation of the rule
    */
   public String getExpandedRuleString() {
@@ -196,6 +199,12 @@ public class GrammarRuleRecord implements Serializable {
     return this.ruleLevel;
   }
 
+  /**
+   * The rule yield: the number of terminals in the rule's expanded string, for Sequitur and RePair
+   * alike (since 2.2.0; RePair reported one less before). Not computed for R0, which gets 0.
+   * 
+   * @return the rule yield.
+   */
   public int getRuleYield() {
     return this.ruleYield;
   }

@@ -153,7 +153,7 @@ public final class SequiturFactory {
 
       // array of all words of this rule expanded form
       // String[] expandedRuleSplit = ruleContainer.getExpandedRuleString().trim().split(" ");
-      int expandedRuleLength = countSpaces(ruleContainer.getExpandedRuleString());
+      int expandedRuleLength = GIUtils.countWords(ruleContainer.getExpandedRuleString());
 
       // the auxiliary array that keeps lengths of all rule occurrences
       int[] lengths = new int[ruleContainer.getOccurrences().size()];
@@ -178,17 +178,16 @@ public final class SequiturFactory {
 
         int startPos = saxWordsIndexes.get(currentIndex);
         int endPos = -1;
-        if ((currentIndex + expandedRuleLength) >= saxWordsIndexes.size()) {
+        if (slidingWindowOn) {
+          endPos = GIUtils.toTimeSeriesInterval(saxWordsIndexes, currentIndex, expandedRuleLength,
+              saxWindowSize, originalTimeSeries.length).getEnd();
+        }
+        else if ((currentIndex + expandedRuleLength) >= saxWordsIndexes.size()) {
           endPos = originalTimeSeries.length;
         }
         else {
-          if (slidingWindowOn) {
-            endPos = saxWordsIndexes.get(currentIndex + expandedRuleLength) + saxWindowSize - 1;
-          }
-          else {
-            double step = (double) originalTimeSeries.length / (double) saxPAASize;
-            endPos = Long.valueOf(Math.round(startPos + expandedRuleLength * step)).intValue();
-          }
+          double step = (double) originalTimeSeries.length / (double) saxPAASize;
+          endPos = Long.valueOf(Math.round(startPos + expandedRuleLength * step)).intValue();
         }
 
         resultIntervals.add(new RuleInterval(startPos, endPos));
@@ -250,39 +249,12 @@ public final class SequiturFactory {
       LOGGER.trace("Recovered string: " + extractedStr);
       LOGGER.trace("Recovered positions: " + sb.toString());
 
-      int start = saxWordsIndexes.get(currentIndex);
-      int end = -1;
-      // need to care about bouncing beyond the all SAX words index array
-      if ((currentIndex + expandedRuleSplit.length) >= saxWordsIndexes.size()) {
-        // if we at the last index - then it's easy - end is the timeseries end
-        end = originalTimeSeries.length - 1;
-      }
-      else {
-        // if we OK with indexes, the Rule subsequence end is the start of the very next SAX word
-        // after the kast in this expanded rule
-        end = saxWordsIndexes.get(currentIndex + expandedRuleSplit.length) - 1 + saxWindowSize;
-      }
-      // save it
-      resultIntervals.add(new RuleInterval(start, end));
+      // the same interval as updateRuleIntervals builds
+      resultIntervals.add(GIUtils.toTimeSeriesInterval(saxWordsIndexes, currentIndex,
+          expandedRuleSplit.length, saxWindowSize, originalTimeSeries.length));
     }
 
     return resultIntervals;
-  }
-
-  /**
-   * Counts spaces in the string.
-   * 
-   * @param str The string.
-   * @return The number of spaces.
-   */
-  private static int countSpaces(String str) {
-    int counter = 0;
-    for (char c : str.toCharArray()) {
-      if (c == ' ') {
-        counter++;
-      }
-    }
-    return counter;
   }
 
 }

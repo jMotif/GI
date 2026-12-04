@@ -5,6 +5,13 @@ import java.io.Serializable;
 /**
  * 
  * Helper class implementing an interval used when plotting.
+ *
+ * <p>
+ * Positions are 0-based indices into the time series; the start is inclusive and the end is
+ * exclusive, so an interval covers {@code end - start} points. Rule intervals built by
+ * {@code SequiturFactory} and {@code RePairGrammar} cover every sliding window the rule
+ * occurrence's SAX words stand for, and end at most at the series length (see
+ * {@link GIUtils#toTimeSeriesInterval}).
  * 
  * @author Manfred Lerner, seninp
  * 

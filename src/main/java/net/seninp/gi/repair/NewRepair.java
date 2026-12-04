@@ -117,10 +117,15 @@ public class NewRepair {
     // LOGGER.debug("populating the priority queue...");
     // populate the priority queue and the index -> digram record map
     //
+    // Each occurrence list stays in string order: the lists start sorted, occurrences are
+    // substituted left to right, new positions are appended in that order and old ones are only
+    // removed. So get(0) is the leftmost occurrence, which the queue uses to break ties between
+    // equally frequent digrams, and the order of this loop does not matter.
     for (Entry<String, ArrayList<Integer>> e : digramsTable.entrySet()) {
       if (e.getValue().size() > 1) {
         // create a digram record
-        RepairDigramRecord dr = new RepairDigramRecord(e.getKey(), e.getValue().size());
+        RepairDigramRecord dr = new RepairDigramRecord(e.getKey(), e.getValue().size(),
+            e.getValue().get(0));
         // put the record into the priority queue
         digramsQueue.enqueue(dr);
       }
@@ -175,7 +180,8 @@ public class NewRepair {
       }
       while (!(loopOccurrences.isEmpty())) {
 
-        // secure the position
+        // secure the position; occurrences are substituted left to right, so in a run such as
+        // 'a a a' the leftmost pair becomes the rule and the overlapping one is dropped
         //
         int currentIndex = loopOccurrences.remove(0);
         RePairSymbolRecord currentS = symbolizedString.get(currentIndex);
@@ -215,7 +221,8 @@ public class NewRepair {
           if (oldLeftDigram.equalsIgnoreCase(entry.str)) {
             loopOccurrences.remove(Integer.valueOf(prevNotNull.getIndex()));
           }
-          digramsQueue.updateDigramFrequency(oldLeftDigram, newFreq);
+          digramsQueue.updateDigramFrequency(oldLeftDigram, newFreq,
+              firstOccurrence(digramsTable.get(oldLeftDigram)));
 
           // if it was the last entry...
           if (0 == newFreq) {
@@ -258,7 +265,8 @@ public class NewRepair {
           if (oldRightDigram.equalsIgnoreCase(entry.str)) {
             loopOccurrences.remove(Integer.valueOf(nextS.getIndex()));
           }
-          digramsQueue.updateDigramFrequency(oldRightDigram, newFreq);
+          digramsQueue.updateDigramFrequency(oldRightDigram, newFreq,
+              firstOccurrence(digramsTable.get(oldRightDigram)));
 
           // if it was the last entry...
           if (0 == newFreq) {
@@ -293,13 +301,15 @@ public class NewRepair {
       // update new digram frequencies and if needed place those into priority queue
       //
       for (String digramStr : newDigrams) {
-        if (digramsTable.get(digramStr).size() > 1) {
+        ArrayList<Integer> digramOccurrences = digramsTable.get(digramStr);
+        if (digramOccurrences.size() > 1) {
           if (digramsQueue.containsDigram(digramStr)) {
-            digramsQueue.updateDigramFrequency(digramStr, digramsTable.get(digramStr).size());
+            digramsQueue.updateDigramFrequency(digramStr, digramOccurrences.size(),
+                digramOccurrences.get(0));
           }
           else {
-            digramsQueue
-                .enqueue(new RepairDigramRecord(digramStr, digramsTable.get(digramStr).size()));
+            digramsQueue.enqueue(new RepairDigramRecord(digramStr, digramOccurrences.size(),
+                digramOccurrences.get(0)));
           }
         }
       }
@@ -343,6 +353,16 @@ public class NewRepair {
     }
     while (null != s);
     return res.toString();
+  }
+
+  /**
+   * The leftmost occurrence of a digram, given its occurrence list in string order.
+   * 
+   * @param occurrences the digram's occurrences.
+   * @return the leftmost one, or -1 if there are none.
+   */
+  private static int firstOccurrence(ArrayList<Integer> occurrences) {
+    return occurrences.isEmpty() ? -1 : occurrences.get(0);
   }
 
   /**
