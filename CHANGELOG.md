@@ -7,9 +7,9 @@ history kept in the README.
 
 ## [Unreleased] — 2.2.0
 
-The next release is 2.2.0: the first four entries change results. RePair grammars, rule
-intervals and yields differ from 2.1.1, and so do results built on them, such as pruned rule
-sets.
+The next release is 2.2.0: the first five entries change results. RePair grammars, rule
+intervals and yields and Sequitur rule occurrences differ from 2.1.1, and so do results built
+on them, such as pruned rule sets.
 
 ### Changed results
 - **RePair rule intervals under EXACT and MINDIST (GI-2):** since the first release (0.0.1,
@@ -55,6 +55,24 @@ sets.
   `abcd accd` becomes R1, at tokens 38, 66, 68 and 92, where GrammarViz 3.0.7 takes
   `aacd abcd`. `RepairDigramRecord` gains a three-argument constructor and
   `getFirstOccurrence()`; the two-argument constructor sets the leftmost occurrence to 0.
+- **Sequitur occurrences at token 0 (#37):** since the first release (0.0.1, 2015), a
+  Sequitur rule could list token 0 as an occurrence where its words do not occur.
+  `SAXNonTerminal.clone()` did not copy the symbol's input position, so a non-terminal copied
+  into a new rule's body had position 0; when a digram starting with that copy was replaced by
+  a rule, Sequitur recorded 0 as the rule's occurrence. The copy now keeps its position. On 183
+  SAX strings (ecg0606 at window 60, 100 and 150, PAA 3 to 6, alphabet 3 to 5; 13 more series
+  of the README table at window 150, PAA 6, alphabet 4; 12 seeded random walks; each with
+  EXACT, NONE and MINDIST), 961 of 36,004 rules recorded 0 this way, and in 949 of them the
+  words do not occur at token 0. Each of the 961 now lists the position of a real occurrence
+  instead, so occurrence counts are unchanged, and every listed occurrence starts the rule's
+  words. **Results change** for Sequitur: those rules lose an interval at the series start and
+  gain the right one, so coverage at the start of the series can drop (36 of the 183 cases;
+  ecg0606 window 60, PAA 4, alphabet 5, MINDIST from 1.0 to 0.9887), and pruned rule sets
+  change in 78 cases. On GrammarViz's `TestGrammarReductor` golden
+  (`RulePruner.sample(100, 5, 4, SEQUITUR, EXACT, 0.01)` on ecg0606) the grammar keeps 70
+  rules, but 7 remain after pruning (was 8, R0 included) and coverage is 0.99870 (was 1.0):
+  points 0 to 2 belong to no rule. In the README table, Insect's Sequitur cov.dpth is 17.2
+  (was 17.1). RePair is unchanged.
 
 ### Unchanged, now tested
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
@@ -62,6 +80,12 @@ sets.
   Java. `TestRePairOrder` pins it.
 
 ### Fixed
+- **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop
+  kept an interval counter that started at 0 and went negative at the first rule, so its
+  `== 0` test could fire only for a rule with no intervals, which jmotif-gi never builds. The
+  counter and the test are removed. Results are unchanged: pruned sets and their coverage are
+  identical on the 183 Sequitur grammars above, with and without the #37 fix, and on the
+  GrammarViz golden.
 - **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
   the series with its `nThreshold` argument but computed `approxDist` with the CLI's static
   `RulePrunerParameters.SAX_NORM_THRESHOLD` (0.01). Callers passing another threshold got
