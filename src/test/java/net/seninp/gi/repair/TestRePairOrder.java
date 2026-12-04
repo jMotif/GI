@@ -83,6 +83,26 @@ public class TestRePairOrder {
     assertEquals(Arrays.asList(0, 6), occurrences(rules, 4));
   }
 
+  /**
+   * A substitution moves the leftmost occurrence of digrams already in the queue; ties must use the
+   * moved one. If the queue kept the stale position, 'a a' would become R3 and 'b b a b b a' R4.
+   * The grammar equals saxpy#30 (c09a486).
+   */
+  @Test
+  public void testTieUsesUpdatedLeftmostOccurrence() {
+    GrammarRules rules = parse("b b a a b b a b b a b b a b a a a a");
+    assertEquals("R2 a R3 R2 R1 R4 a", rules.get(0).getRuleString().trim());
+    assertEquals(5, rules.size());
+    assertEquals("b a", expansion(rules, 1));
+    assertEquals(Arrays.asList(1, 5, 8, 11, 13), occurrences(rules, 1));
+    assertEquals("b b a", expansion(rules, 2));
+    assertEquals(Arrays.asList(0, 4, 7, 10), occurrences(rules, 2));
+    assertEquals("b b a b b a", expansion(rules, 3));
+    assertEquals(Arrays.asList(4), occurrences(rules, 3));
+    assertEquals("a a", expansion(rules, 4));
+    assertEquals(Arrays.asList(15), occurrences(rules, 4));
+  }
+
   @Test
   public void testSeed152TieTakesFirstOccurrence() {
     // 'abcd accd' (first at 38) and 'aacd abcd' (first at 42) tie at frequency 4 and overlap at

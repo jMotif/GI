@@ -13,8 +13,9 @@ sets.
 
 ### Changed results
 - **RePair rule intervals under EXACT and MINDIST (GI-2):** since the first release (0.0.1,
-  2015), `RePairGrammar.buildIntervals` ended each rule occurrence after the first window of
-  its last SAX word. With numerosity reduction a kept word stands for every window up to the
+  2015; the method was then the static `RePairRule.buildIntervals`),
+  `RePairGrammar.buildIntervals` ended each rule occurrence after the first window of its last
+  SAX word. With numerosity reduction a kept word stands for every window up to the
   next kept word, so each occurrence lost up to that run length minus one points at its end.
   Sequitur's `updateRuleIntervals` was right. Both now build intervals with one method,
   `GIUtils.toTimeSeriesInterval`: an occurrence covers every window its words stand for;
@@ -23,7 +24,11 @@ sets.
   RePair gave `a b` the intervals [0, 7) and [5, 13); it now gives [0, 8) and [5, 15), as
   Sequitur does. **Results change** for RePair with EXACT or MINDIST, the GrammarViz GUI
   default: intervals are longer, so the rule density curve, zero-coverage (anomaly) intervals
-  and pruning move. With NONE nothing changes. Sequitur's `updateRuleIntervals` is unchanged.
+  and pruning move. Pruned sets can change a lot: on nprs43 (RePair, window 100, PAA 4,
+  alphabet 4, EXACT) the pruned set grows from 27 to 67 rules, because the longer intervals
+  cover the whole series (0.9998 before, 1.0 now) and the pruning loop then stops before the
+  zero-gain steps that used to drop rules (GI-6, a separate change). With NONE nothing
+  changes. Sequitur's `updateRuleIntervals` is unchanged.
 - **`SequiturFactory.getRulePositionsByRuleNum` at the series end (GI-2):** since 0.0.1, an
   occurrence that ends with the last SAX word ended at `length - 1`, where
   `updateRuleIntervals` uses `length`. It now uses the same method, so the two agree.
