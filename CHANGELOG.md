@@ -9,7 +9,10 @@ history kept in the README.
 
 ### Changed
 - **Dependencies:** SLF4J 2.0.9 → 2.0.20, Logback 1.3.14 → 1.6.8 (runtime scope),
-  JCommander 1.78 → 1.82. jmotif-sax stays at 2.0.2.
+  JCommander 1.78 → 1.82, jmotif-sax 2.0.2 → 2.0.3 (HOT-SAX and brute-force discord search
+  consider the last window; HOT-SAX about 3× faster with the same results).
+- **`GIAlgorithm.toString()`** returns "RePair" (was "Re-Pair"), the spelling used across the
+  stack; it is what GrammarViz's CLI lists under `-g`. `fromValue` still accepts "re-pair".
 - **Build:** Maven plugins updated (compiler 3.16.0, surefire 3.6.1, javadoc 3.12.0,
   JaCoCo 0.8.16, PMD plugin 3.28.0, SpotBugs plugin 4.10.5.0, Central publishing 0.12.0).
 - **Code:** PMD 7.17 findings cleared with no change in behaviour: `NewRepair` and the
