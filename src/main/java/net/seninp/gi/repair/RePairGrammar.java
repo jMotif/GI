@@ -3,6 +3,7 @@ package net.seninp.gi.repair;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.seninp.gi.logic.GIUtils;
 import net.seninp.gi.logic.GrammarRuleRecord;
 import net.seninp.gi.logic.GrammarRules;
 import net.seninp.gi.logic.RuleInterval;
@@ -161,7 +162,7 @@ public class RePairGrammar {
       rec.setRuleNumber(rule.ruleNumber);
       rec.setRuleString(rule.toRuleString());
       rec.setExpandedRuleString(rule.expandedRuleString);
-      rec.setRuleYield(countSpaces(rule.expandedRuleString));
+      rec.setRuleYield(GIUtils.countWords(rule.expandedRuleString));
       rec.setOccurrences(rule.getOccurrences());
       rec.setRuleIntervals(rule.getRuleIntervals());
       rec.setRuleLevel(rule.getLevel());
@@ -189,7 +190,9 @@ public class RePairGrammar {
   }
 
   /**
-   * Builds a table of intervals corresponding to the grammar rules.
+   * Builds a table of intervals corresponding to the grammar rules, as Sequitur does: each
+   * occurrence covers every window its words stand for (see
+   * {@link GIUtils#toTimeSeriesInterval}).
    * 
    * @param records the records to build intervals for.
    * @param originalTimeSeries the timeseries.
@@ -199,22 +202,16 @@ public class RePairGrammar {
       int slidingWindowSize) {
 
     records.buildIndex();
+    ArrayList<Integer> wordStarts = records.getAllIndices();
 
     for (int ruleIdx = 1; ruleIdx <= this.theRules.size(); ruleIdx++) {
 
       RePairRule rr = this.theRules.get(ruleIdx);
 
-      String[] split = rr.expandedRuleString.split(" ");
+      int wordCount = GIUtils.countWords(rr.expandedRuleString);
       for (int strPos : rr.getOccurrences()) {
-        Integer tsPos = records.mapStringIndexToTSPosition(strPos + split.length - 1);
-        if (null == tsPos) {
-          rr.ruleIntervals.add(new RuleInterval(records.mapStringIndexToTSPosition(strPos),
-              originalTimeSeries.length + 1)); // +1 cause right point is excluded
-        }
-        else {
-          rr.ruleIntervals.add(new RuleInterval(records.mapStringIndexToTSPosition(strPos),
-              records.mapStringIndexToTSPosition(strPos + split.length - 1) + slidingWindowSize));
-        }
+        rr.ruleIntervals.add(GIUtils.toTimeSeriesInterval(wordStarts, strPos, wordCount,
+            slidingWindowSize, originalTimeSeries.length));
       }
     }
 
@@ -231,25 +228,6 @@ public class RePairGrammar {
       count++;
     }
     return res / count;
-  }
-
-  /**
-   * Count spaces in the string.
-   * 
-   * @param str the string
-   * @return the num of encountered spaces.
-   */
-  private static int countSpaces(String str) {
-    if (null == str) {
-      return -1;
-    }
-    int counter = 0;
-    for (int i = 0; i < str.length(); i++) {
-      if (str.charAt(i) == ' ') {
-        counter++;
-      }
-    }
-    return counter;
   }
 
 }
