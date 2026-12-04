@@ -16,13 +16,13 @@ From Maven Central (also on [GitHub Packages](https://github.com/jMotif/GI/packa
 <dependency>
   <groupId>net.seninp</groupId>
   <artifactId>jmotif-gi</artifactId>
-  <version>2.1.0</version>
+  <version>2.1.1</version>
 </dependency>
 ```
 
-Gradle: `implementation("net.seninp:jmotif-gi:2.1.0")`
+Gradle: `implementation("net.seninp:jmotif-gi:2.1.1")`
 
-Requires Java 21 or newer. jmotif-gi 2.1.0 depends on jmotif-sax 2.0.2.
+Requires Java 21 or newer. jmotif-gi 2.1.1 depends on jmotif-sax 2.0.3.
 
 ## Building
 
@@ -118,15 +118,20 @@ These differences affect the time series analysis built on the grammar, such as 
 
 ## What's new
 
-2.1.0 (2026-12-02):
+2.1.1 (2026-12-04):
 
-* **Sequitur is no longer JVM-global**: all inference state lives in a per-run `SequiturGrammar` created by `new SAXRule()`, so concurrent inferences are isolated; output is byte-identical to 2.0.2
-* API changes: `SAXRule.printRules()` is now an instance method; the public static `theSubstituteTable` field is removed; `SAXRule.reset()` is a deprecated no-op
-* depends on **net.seninp:hierarchical-clustering 2.0.0** (maintained fork of `com.apporiented:hierarchical-clustering`; same Java packages) and **jmotif-sax 2.0.2**
+* depends on **jmotif-sax 2.0.3**: HOT-SAX and brute-force discord search consider the last window, and HOT-SAX runs about 3× faster with the same results
+* `GIAlgorithm.toString()` returns "RePair" (was "Re-Pair"); `fromValue` still accepts "re-pair"
+* updated dependencies (SLF4J 2.0.20, Logback 1.6.8, JCommander 1.82) and build plugins
 
 [CHANGELOG.md](CHANGELOG.md) lists every release, with dates, and the unreleased changes on master.
 
 ### Earlier releases
+
+`2.1.0`
+  * **Sequitur is no longer JVM-global**: all inference state lives in a per-run `SequiturGrammar` created by `new SAXRule()`, so concurrent inferences are isolated; output is byte-identical to 2.0.2
+  * API changes: `SAXRule.printRules()` is now an instance method; the public static `theSubstituteTable` field is removed; `SAXRule.reset()` is a deprecated no-op
+  * depends on **net.seninp:hierarchical-clustering 2.0.0** (maintained fork of `com.apporiented:hierarchical-clustering`; same Java packages) and **jmotif-sax 2.0.2**
 
 `2.0.2`
   * a PMD and SpotBugs quality gate (`-Pquality`), and fixes for the resource leaks it found
