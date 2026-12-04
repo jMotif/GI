@@ -10,6 +10,10 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.Test;
@@ -24,6 +28,8 @@ public class TestBuildConfig {
 
   private static final Pattern MVN_INSTALL = Pattern.compile("\\bmvn\\b.*\\binstall\\b");
 
+  private static final Pattern RUN_KEY = Pattern.compile("^(\\s*(?:-\\s+)?)run:(.*)$");
+
   /**
    * No CI job may install a dependency from source: an install under a released version
    * shadows the jar from Maven Central and can reach the shared Maven cache (GI-7).
@@ -33,11 +39,58 @@ public class TestBuildConfig {
     try (DirectoryStream<Path> workflows = Files.newDirectoryStream(Paths.get(".github/workflows"),
         "*.yml")) {
       for (Path wf : workflows) {
-        for (String line : Files.readAllLines(wf, StandardCharsets.UTF_8)) {
-          assertFalse(wf + ": " + line.trim(), MVN_INSTALL.matcher(line).find());
+        for (String command : runCommands(Files.readAllLines(wf, StandardCharsets.UTF_8))) {
+          assertFalse(wf + ": " + command, MVN_INSTALL.matcher(command).find());
         }
       }
     }
+  }
+
+  /**
+   * Returns each run: step as one line, so that a command folded over several lines
+   * (run: >- or run: |) is matched as a whole.
+   */
+  static List<String> runCommands(List<String> lines) {
+    List<String> commands = new ArrayList<String>();
+    for (int i = 0; i < lines.size(); i++) {
+      Matcher m = RUN_KEY.matcher(lines.get(i));
+      if (!m.matches()) {
+        continue;
+      }
+      int keyIndent = m.group(1).length();
+      StringBuilder sb = new StringBuilder(m.group(2).trim());
+      // block lines are those indented deeper than the run: key
+      while (i + 1 < lines.size() && (lines.get(i + 1).isBlank()
+          || indent(lines.get(i + 1)) > keyIndent)) {
+        i++;
+        sb.append(' ').append(lines.get(i).trim());
+      }
+      commands.add(sb.toString().trim());
+    }
+    return commands;
+  }
+
+  private static int indent(String line) {
+    int n = 0;
+    while (n < line.length() && line.charAt(n) == ' ') {
+      n++;
+    }
+    return n;
+  }
+
+  /**
+   * The block reader joins folded and literal run: steps; the check would miss an install
+   * written on its own line otherwise.
+   */
+  @Test
+  public void testRunCommandsJoinsBlocks() {
+    List<String> steps = runCommands(Arrays.asList("    - name: a",
+        "      run: >-", "        mvn -B -P single -DskipTests -f ../SAX/pom.xml",
+        "        install", "    - name: b", "      run: mvn -B package",
+        "    - run: |", "        echo one", "", "        echo two", "      env:", "        X: y"));
+    assertEquals(Arrays.asList(">- mvn -B -P single -DskipTests -f ../SAX/pom.xml install",
+        "mvn -B package", "| echo one  echo two"), steps);
+    assertTrue(MVN_INSTALL.matcher(steps.get(0)).find());
   }
 
   /**
