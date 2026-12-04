@@ -7,6 +7,11 @@ history kept in the README.
 
 ## [Unreleased]
 
+### Build
+- **Version:** master is now `2.1.2-SNAPSHOT`. It carried the released version `2.1.1`
+  after the release, so a `mvn install` from master put unreleased code into the local
+  repository under the released coordinates.
+
 ## [2.1.1] — 2026-12-04
 
 ### Changed
