@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.Vector;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.seninp.gi.logic.GIUtils;
 import net.seninp.gi.logic.GrammarRuleRecord;
 import net.seninp.gi.logic.GrammarRules;
 
@@ -344,7 +345,7 @@ public class SAXRule {
       // need to trim space at the very end
       String rr = resultString.delete(0, 1).append(" ").toString();
       ruleRecord.setExpandedRuleString(rr);
-      ruleRecord.setRuleYield(countSpaces(rr));
+      ruleRecord.setRuleYield(GIUtils.countWords(rr));
     }
 
     StringBuilder resultString = new StringBuilder(8192);
@@ -385,22 +386,6 @@ public class SAXRule {
     String res = resultString.delete(0, 1).append(" ").toString();
     rr.setExpandedRuleString(res);
     return resultString.delete(resultString.length() - 1, resultString.length()).toString();
-  }
-
-  /**
-   * Counts spaces in the string.
-   * 
-   * @param str The string.
-   * @return The number of spaces.
-   */
-  private static int countSpaces(String str) {
-    int counter = 0;
-    for (int i = 0; i < str.length(); i++) {
-      if (str.charAt(i) == ' ') {
-        counter++;
-      }
-    }
-    return counter;
   }
 
   public ArrayList<GrammarRuleRecord> getRuleRecords() {

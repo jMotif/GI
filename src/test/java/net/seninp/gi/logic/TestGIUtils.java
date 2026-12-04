@@ -2,6 +2,7 @@ package net.seninp.gi.logic;
 
 import static org.junit.Assert.assertEquals;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 
@@ -107,6 +108,39 @@ public class TestGIUtils {
     // 119/120 ..
     assertEquals(1.566667, meanCoverage, 0.0001);
 
+  }
+
+  @Test
+  public void testCountWords() {
+    // Sequitur's expanded strings end with a space, RePair's do not
+    assertEquals(3, GIUtils.countWords("a b c "));
+    assertEquals(3, GIUtils.countWords("a b c"));
+    assertEquals(1, GIUtils.countWords("a"));
+    assertEquals(0, GIUtils.countWords(" "));
+    assertEquals(0, GIUtils.countWords(null));
+  }
+
+  @Test
+  public void testToTimeSeriesInterval() {
+    int n = 20;
+    int w = 4;
+    // EXACT: words at 0, 3, 5, 9, 12; the word at 5 stands for windows 5 to 8
+    List<Integer> starts = new ArrayList<>(Arrays.asList(0, 3, 5, 9, 12));
+    RuleInterval ri = GIUtils.toTimeSeriesInterval(starts, 1, 2, w, n);
+    assertEquals(3, ri.getStart());
+    assertEquals(12, ri.getEnd());
+    // ending with the last word: up to the series end
+    ri = GIUtils.toTimeSeriesInterval(starts, 3, 2, w, n);
+    assertEquals(9, ri.getStart());
+    assertEquals(n, ri.getEnd());
+    // NONE: every window is a word, so k words cover k + w - 1 points
+    List<Integer> all = new ArrayList<>();
+    for (int i = 0; i <= n - w; i++) {
+      all.add(i);
+    }
+    ri = GIUtils.toTimeSeriesInterval(all, 2, 3, w, n);
+    assertEquals(2, ri.getStart());
+    assertEquals(2 + 3 + w - 1, ri.getEnd());
   }
 
 }
