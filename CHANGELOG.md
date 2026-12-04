@@ -80,6 +80,12 @@ on them, such as pruned rule sets.
   Java. `TestRePairOrder` pins it.
 
 ### Fixed
+- **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop
+  kept an interval counter that started at 0 and went negative at the first rule, so its
+  `== 0` test could fire only for a rule with no intervals, which jmotif-gi never builds. The
+  counter and the test are removed. Results are unchanged: pruned sets and their coverage are
+  identical on the 183 Sequitur grammars above, with and without the #37 fix, and on the
+  GrammarViz golden.
 - **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
   the series with its `nThreshold` argument but computed `approxDist` with the CLI's static
   `RulePrunerParameters.SAX_NORM_THRESHOLD` (0.01). Callers passing another threshold got

@@ -127,7 +127,6 @@ public class RulePruningAlgorithm {
   private void removeOverlappingRules() {
     List<RuleInterval> currentCovering = this.usedRuleCovering();
     int[] coveringCounts = this.intervalCoveringCounts(currentCovering);
-    int intervalCount = 0;
 
     boolean continueSearch = true;
     while (continueSearch) {
@@ -142,10 +141,6 @@ public class RulePruningAlgorithm {
         GrammarRuleRecord currentRule = grammarRules.get(currentRuleId);
         List<RuleInterval> currentRuleIntervals = currentRule.getRuleIntervals();
 
-        intervalCount -= currentRuleIntervals.size();
-        if (intervalCount == 0) {
-          break; // this only happens with a single rule, when nothing to compare with
-        }
         this.removeFromCoveringCounts(coveringCounts, currentRuleIntervals);
 
         if (this.isCompletelyCoveredBy(coveringCounts, currentRuleIntervals)) {
@@ -156,7 +151,6 @@ public class RulePruningAlgorithm {
         }
         else {
           // add the removed rules back into the covering to properly check next rule.
-          intervalCount += currentRuleIntervals.size();
           this.updateCoveringCounts(coveringCounts, currentRuleIntervals);
           logger.trace("rule {} can't be removed", currentRule.getRuleName());
         }
