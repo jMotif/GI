@@ -7,6 +7,8 @@ history kept in the README.
 
 ## [Unreleased]
 
+## [2.1.1] — 2026-12-04
+
 ### Changed
 - **Dependencies:** SLF4J 2.0.9 → 2.0.20, Logback 1.3.14 → 1.6.8 (runtime scope),
   JCommander 1.78 → 1.82, jmotif-sax 2.0.2 → 2.0.3 (HOT-SAX and brute-force discord search
