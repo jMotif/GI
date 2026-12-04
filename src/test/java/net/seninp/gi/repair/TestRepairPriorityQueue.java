@@ -38,11 +38,12 @@ public class TestRepairPriorityQueue {
   private static final String KEY4 = "eee fff";
   private static final String KEY5 = "fff ggg";
 
-  private RepairDigramRecord dr1 = new RepairDigramRecord(KEY1, FREQ1);
-  private RepairDigramRecord dr2 = new RepairDigramRecord(KEY2, FREQ2);
-  private RepairDigramRecord dr3 = new RepairDigramRecord(KEY3, FREQ3);
-  private RepairDigramRecord dr4 = new RepairDigramRecord(KEY4, FREQ4);
-  private RepairDigramRecord dr5 = new RepairDigramRecord(KEY5, FREQ5);
+  // leftmost occurrences; dr2 and dr3 tie on frequency and dr3 occurs first
+  private RepairDigramRecord dr1 = new RepairDigramRecord(KEY1, FREQ1, 7);
+  private RepairDigramRecord dr2 = new RepairDigramRecord(KEY2, FREQ2, 5);
+  private RepairDigramRecord dr3 = new RepairDigramRecord(KEY3, FREQ3, 1);
+  private RepairDigramRecord dr4 = new RepairDigramRecord(KEY4, FREQ4, 3);
+  private RepairDigramRecord dr5 = new RepairDigramRecord(KEY5, FREQ5, 9);
 
   @Test
   public void testGenericEnqueueDequeue() {
@@ -117,8 +118,52 @@ public class TestRepairPriorityQueue {
     assertEquals("testing the enqueue & dequeue operations", dr1, pq.peek());
     pq.enqueue(dr3);
     assertEquals("testing the enqueue & dequeue operations", dr3, pq.peek());
+    // dr2 ties with dr3 on frequency but occurs later, so dr3 stays at the head
     pq.enqueue(dr2);
-    assertEquals("testing the enqueue & dequeue operations", dr2, pq.peek());
+    assertEquals("testing the enqueue & dequeue operations", dr3, pq.peek());
+  }
+
+  @Test
+  public void testTiesBreakOnFirstOccurrence() {
+    // the same records in either insertion order dequeue in the same order
+    for (boolean reversed : new boolean[] { false, true }) {
+      RepairPriorityQueue pq = new RepairPriorityQueue();
+      RepairDigramRecord a = new RepairDigramRecord("a b", 4, 38);
+      RepairDigramRecord b = new RepairDigramRecord("c d", 4, 42);
+      RepairDigramRecord c = new RepairDigramRecord("e f", 4, 2);
+      RepairDigramRecord d = new RepairDigramRecord("g h", 5, 50);
+      RepairDigramRecord[] in = reversed ? new RepairDigramRecord[] { d, c, b, a }
+          : new RepairDigramRecord[] { a, b, c, d };
+      for (RepairDigramRecord r : in) {
+        pq.enqueue(r);
+      }
+      assertSame(d, pq.dequeue());
+      assertSame(c, pq.dequeue());
+      assertSame(a, pq.dequeue());
+      assertSame(b, pq.dequeue());
+      assertNull(pq.dequeue());
+    }
+  }
+
+  @Test
+  public void testUpdateCarriesFirstOccurrence() {
+    RepairPriorityQueue pq = new RepairPriorityQueue();
+    RepairDigramRecord a = new RepairDigramRecord("a b", 4, 10);
+    RepairDigramRecord b = new RepairDigramRecord("c d", 4, 20);
+    pq.enqueue(a);
+    pq.enqueue(b);
+    assertSame(a, pq.peek());
+    // same frequency, but a's leftmost occurrence moved past b's
+    RepairDigramRecord el = pq.updateDigramFrequency("a b", 4, 30);
+    assertSame(a, el);
+    assertEquals(30, el.getFirstOccurrence());
+    assertSame(b, pq.peek());
+    // the two-argument update keeps the leftmost occurrence
+    pq.updateDigramFrequency("c d", 3);
+    assertEquals(20, pq.get("c d").getFirstOccurrence());
+    assertSame(a, pq.peek());
+    assertNull(pq.updateDigramFrequency("a b", 1, 40));
+    assertEquals(1, pq.size());
   }
 
   @Test
