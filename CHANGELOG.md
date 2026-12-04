@@ -25,10 +25,10 @@ sets.
   Sequitur does. **Results change** for RePair with EXACT or MINDIST, the GrammarViz GUI
   default: intervals are longer, so the rule density curve, zero-coverage (anomaly) intervals
   and pruning move. Pruned sets can change a lot: on nprs43 (RePair, window 100, PAA 4,
-  alphabet 4, EXACT) the pruned set grows from 27 to 67 rules, because the longer intervals
-  cover the whole series (0.9998 before, 1.0 now) and the pruning loop then stops before the
-  zero-gain steps that used to drop rules (see GI-6 below). With NONE nothing
-  changes. Sequitur's `updateRuleIntervals` is unchanged.
+  alphabet 4, EXACT) the 2.1.1 pruning loop keeps 67 rules instead of 27, because the longer
+  intervals cover the whole series (0.9998 before, 1.0 now) and the loop then stops before the
+  zero-gain steps that used to drop rules; with the GI-6 swap step below, 17 rules remain.
+  With NONE nothing changes. Sequitur's `updateRuleIntervals` is unchanged.
 - **`SequiturFactory.getRulePositionsByRuleNum` at the series end (GI-2):** since 0.0.1, an
   occurrence that ends with the last SAX word ended at `length - 1`, where
   `updateRuleIntervals` uses `length`. It now uses the same method, so the two agree.
@@ -64,15 +64,16 @@ sets.
   rules can go without losing coverage, those dropped in ascending order of the points they
   cover, ties by rule number; repeated until no swap applies. The class Javadoc states the
   objective: the coverage of the greedy cover, with as few rules as this heuristic finds.
-  **Results change, on fully covered series too.** On 56 grammars from 2.1.1 (ecg0606, TEK14,
-  nprs43 and ten random walks; Sequitur and RePair; EXACT and NONE), the pruned sets cover the
-  same points as in 2.1.1 in all 56. They hold fewer rules in 36, the same number in 15 (the
-  same rules in 3 of them), and one more rule in 2; 798 rules in all became 580. 17 of the 18
-  fully covered cases change, for example ecg0606 with Sequitur, window 100, PAA 4, alphabet 4,
-  EXACT: R17, R43, R46, R50, R55, R58 become R1, R17, R43, R46. GrammarViz's
-  `TestGrammarReductor` golden (`RulePruner.sample` on ecg0606, Sequitur, window 100, PAA 5,
-  alphabet 4, EXACT: 70 rules, 8 after pruning) is unchanged. GrammarViz's parameter sampler,
-  RRAPRUNED and the `TS2SequiturGrammar` CLI prune with this class.
+  **Results change, on fully covered series too.** On 56 grammars of this release (ecg0606,
+  TEK14, nprs43 and ten random walks; Sequitur and RePair; EXACT and NONE), compared with the
+  2.1.1 loop on the same grammars, the pruned sets cover the same points in all 56. They hold
+  fewer rules in 35, the same number in 17 (the same rules in 3 of them), and more in 4 (by
+  one or two); 801 rules in all became 573. 20 of the 21 fully covered cases change, for
+  example ecg0606 with Sequitur, window 100, PAA 4, alphabet 4, EXACT: R17, R43, R46, R50, R55,
+  R58 become R1, R17, R43, R46. GrammarViz's `TestGrammarReductor` golden (`RulePruner.sample`
+  on ecg0606, Sequitur, window 100, PAA 5, alphabet 4, EXACT: 70 rules, 8 after pruning) is
+  unchanged. GrammarViz's parameter sampler, RRAPRUNED and the `TS2SequiturGrammar` CLI prune
+  with this class.
 
 ### Unchanged, now tested
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
