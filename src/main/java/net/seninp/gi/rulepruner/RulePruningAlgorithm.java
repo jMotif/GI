@@ -8,12 +8,29 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Implement algorithm for pruning rules based on optimal covering search.
+ *
+ * <p>
+ * Objective: the same coverage as the greedy cover (step 1), with as few rules as greedy
+ * selection followed by the swap step (step 2) finds. It is a heuristic, not a minimum cover.
+ *
+ * <ol>
+ * <li>Greedy cover: repeatedly take the rule with the best cover delta (newly covered points
+ * weighted by encoding size) while some rule covers a point not yet covered; after each step drop
+ * any chosen rule the others cover completely.</li>
+ * <li>Swap step: take the unchosen rules in ascending rule number. If adding one lets two or more
+ * chosen rules go without losing coverage, add it and drop them; repeat until no swap applies.
+ * Chosen rules are dropped in ascending order of the points they cover (the sum of their interval
+ * lengths), ties by rule number, re-checking coverage after each drop.</li>
+ * </ol>
+ * Both orders are explicit, so the result does not depend on hash iteration order.
  */
 public class RulePruningAlgorithm {
 
@@ -53,6 +70,8 @@ public class RulePruningAlgorithm {
       range = RulePrunerFactory.updateRanges(range, bestRule.getRuleIntervals());
     }
 
+    this.swapRules();
+
     if (logger.isDebugEnabled()) {
       String rulesAsStrings = Arrays.toString(usedRules.toArray(new Integer[usedRules.size()]));
       logger.debug("Best cover {}", rulesAsStrings);
@@ -60,11 +79,12 @@ public class RulePruningAlgorithm {
   }
 
   /**
-   * @return rule with optimal cover, or null if none found (no more coverage left).
+   * @return rule with optimal cover, or null if no rule covers a point not yet covered.
    */
   private GrammarRuleRecord findRuleWithOptimalCover() {
     GrammarRuleRecord bestRule = null;
-    double bestDelta = Integer.MIN_VALUE;
+    // only a rule that covers a new point counts (GI-6); zero-gain rules are for swapRules()
+    double bestDelta = 0.0;
 
     for (GrammarRuleRecord rule : grammarRules) {
       int id = rule.getRuleNumber();
@@ -162,6 +182,104 @@ public class RulePruningAlgorithm {
         }
       }
     }
+  }
+
+  /**
+   * The swap step. Before 2.2.0 the greedy loop kept taking zero-gain rules while any point stayed
+   * uncovered, and such a rule could make several chosen rules redundant, which were then dropped:
+   * a swap by accident, in hash order, and only on series the rules do not cover completely. This
+   * method makes the swap explicit and deterministic. A plain pass that drops redundant rules
+   * would find nothing, because removeOverlappingRules() already drops them after every greedy
+   * step.
+   */
+  private void swapRules() {
+    int[] counts = this.intervalCoveringCounts(this.usedRuleCovering());
+
+    List<Integer> candidates = new ArrayList<>();
+    for (GrammarRuleRecord rule : grammarRules) {
+      if (0 != rule.getRuleNumber()) {
+        candidates.add(rule.getRuleNumber());
+      }
+    }
+    Collections.sort(candidates);
+
+    boolean swapped = true;
+    while (swapped) {
+      swapped = false;
+      for (int candidateId : candidates) {
+        if (usedRules.contains(candidateId)) {
+          continue;
+        }
+        List<RuleInterval> candidate = grammarRules.get(candidateId).getRuleIntervals();
+        // a rule that adds coverage cannot be left after the greedy loop; skip it to be safe
+        if (candidate.isEmpty() || !this.isCompletelyCoveredBy(counts, candidate)) {
+          continue;
+        }
+        this.updateCoveringCounts(counts, candidate);
+
+        List<Integer> dropped = new ArrayList<>();
+        for (int ruleId : this.overlappingUsedRules(candidate)) {
+          List<RuleInterval> intervals = grammarRules.get(ruleId).getRuleIntervals();
+          this.removeFromCoveringCounts(counts, intervals);
+          if (this.isCompletelyCoveredBy(counts, intervals)) {
+            dropped.add(ruleId);
+          }
+          else {
+            this.updateCoveringCounts(counts, intervals);
+          }
+        }
+
+        if (dropped.size() >= 2) {
+          usedRules.add(candidateId);
+          removedRules.remove(candidateId);
+          usedRules.removeAll(dropped);
+          removedRules.addAll(dropped);
+          swapped = true;
+          logger.trace("swapped rule {} in for {}", candidateId, dropped);
+        }
+        else {
+          for (int ruleId : dropped) {
+            this.updateCoveringCounts(counts, grammarRules.get(ruleId).getRuleIntervals());
+          }
+          this.removeFromCoveringCounts(counts, candidate);
+        }
+      }
+    }
+  }
+
+  /**
+   * The chosen rules (R0 excluded) with an interval that overlaps one of the given intervals, in
+   * ascending order of the points they cover, ties by rule number.
+   */
+  private List<Integer> overlappingUsedRules(List<RuleInterval> intervals) {
+    List<Integer> res = new ArrayList<>();
+    for (int ruleId : usedRules) {
+      if (0 != ruleId && overlaps(grammarRules.get(ruleId).getRuleIntervals(), intervals)) {
+        res.add(ruleId);
+      }
+    }
+    res.sort(Comparator.comparingInt((Integer id) -> pointCount(grammarRules.get(id)))
+        .thenComparingInt(id -> id));
+    return res;
+  }
+
+  private static boolean overlaps(List<RuleInterval> a, List<RuleInterval> b) {
+    for (RuleInterval x : a) {
+      for (RuleInterval y : b) {
+        if (x.getStart() < y.getEnd() && y.getStart() < x.getEnd()) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static int pointCount(GrammarRuleRecord rule) {
+    int res = 0;
+    for (RuleInterval i : rule.getRuleIntervals()) {
+      res += i.getEnd() - i.getStart();
+    }
+    return res;
   }
 
   private List<RuleInterval> usedRuleCovering() {

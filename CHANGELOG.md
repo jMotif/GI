@@ -5,7 +5,27 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 Dates are those of the release tags. The entries before 2.0.0 summarize the release
 history kept in the README.
 
-## [Unreleased]
+## [Unreleased] — 2.2.0
+
+### Changed results
+- **Rule pruning (GI-6):** since 0.4.0 (2015), the greedy loop in `RulePruningAlgorithm` took
+  the best remaining rule even when it covered no new point. On a series the rules do not cover
+  completely, it therefore ran once per rule, and a zero-gain rule that covered several chosen
+  rules swapped them out, in hash order. On fully covered series the loop stopped early and no
+  swap happened. Pruning now stops when no rule covers a new point, then runs an explicit swap
+  step: unchosen rules in ascending rule number; a rule is swapped in when two or more chosen
+  rules can go without losing coverage, those dropped in ascending order of the points they
+  cover, ties by rule number; repeated until no swap applies. The class Javadoc states the
+  objective: the coverage of the greedy cover, with as few rules as this heuristic finds.
+  **Results change, on fully covered series too.** On 56 grammars from 2.1.1 (ecg0606, TEK14,
+  nprs43 and ten random walks; Sequitur and RePair; EXACT and NONE), the pruned sets cover the
+  same points as in 2.1.1 in all 56. They hold fewer rules in 36, the same number in 15 (the
+  same rules in 3 of them), and one more rule in 2; 798 rules in all became 580. 17 of the 18
+  fully covered cases change, for example ecg0606 with Sequitur, window 100, PAA 4, alphabet 4,
+  EXACT: R17, R43, R46, R50, R55, R58 become R1, R17, R43, R46. GrammarViz's
+  `TestGrammarReductor` golden (`RulePruner.sample` on ecg0606, Sequitur, window 100, PAA 5,
+  alphabet 4, EXACT: 70 rules, 8 after pruning) is unchanged. GrammarViz's parameter sampler,
+  RRAPRUNED and the `TS2SequiturGrammar` CLI prune with this class.
 
 ### Fixed
 - **`RulePruner.sample` approximation distance (GI-1):** since 0.9.0, `sample` discretized
