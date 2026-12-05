@@ -20,7 +20,7 @@ import net.seninp.gi.rulepruner.RulePrunerPrinter;
  */
 public class TestCliThresholdExit {
 
-  private static final String MESSAGE = "normalization threshold must be > 0, got 0.0";
+  private static final String MESSAGE = "normalization threshold must be finite and > 0, got 0.0";
 
   /** The child's exit code and stderr lines. */
   private static final class Result {
@@ -83,7 +83,7 @@ public class TestCliThresholdExit {
   /** +Infinity gets the same message and exit code as 0; before, both CLIs accepted it. */
   @Test(timeout = 120000)
   public void infinityGetsTheSameMessageAndExitCode() throws Exception {
-    String message = "normalization threshold must be > 0, got Infinity";
+    String message = "normalization threshold must be finite and > 0, got Infinity";
     Result r = run(TS2Grammar.class, "--threshold", "Infinity");
     assertMessageOnly(r, message);
     assertEquals(1, r.exitCode);

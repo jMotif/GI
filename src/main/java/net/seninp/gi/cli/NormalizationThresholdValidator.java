@@ -19,7 +19,7 @@ public class NormalizationThresholdValidator implements IValueValidator<Double> 
    * @return the message.
    */
   static String message(double threshold) {
-    return "normalization threshold must be > 0, got " + threshold;
+    return "normalization threshold must be finite and > 0, got " + threshold;
   }
 
   @Override

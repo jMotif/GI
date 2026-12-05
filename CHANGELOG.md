@@ -169,7 +169,8 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   became `aaaa` instead of `cccc`, and `RulePrunerPrinter` reported an approximation distance
   of NaN at 0 and -0.01 and 4.40 at NaN, where 0.01 gives 0.666. Both CLIs exited 0 with no
   warning. Both now stop while parsing the arguments, print
-  `normalization threshold must be > 0, got 0.0` (the value given) without a stack trace,
+  `normalization threshold must be finite and > 0, got 0.0` (the value given) without a stack
+  trace,
   and exit non-zero: `TS2Grammar` 1, `RulePrunerPrinter` 255, the codes their other parsing
   errors use. Their other parsing errors, such as `--threshold abc`, now also print only the
   message (`"--threshold": couldn't convert "abc" to a double`), with the same codes.
@@ -271,8 +272,11 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   word is the same: on ecg0606 at the `TS2Grammar` defaults (window 30, PAA 6, alphabet 4),
   2.1.1 wrote a grammar of `cccccc` words (0.8.3 of `aaaaaa` words), with exit 0. Both CLIs now
   reject it while parsing with the message and exit code they give 0:
-  `normalization threshold must be > 0, got Infinity`, exit 1 (`TS2Grammar`) or 255
-  (`RulePrunerPrinter`). `-Infinity` was already rejected. The library methods that take a
+  `normalization threshold must be finite and > 0, got Infinity`, exit 1 (`TS2Grammar`) or 255
+  (`RulePrunerPrinter`). `-Infinity` was already rejected. The message for every rejected
+  value (0, negative, NaN, +Infinity) now says "finite and > 0", as in jmotif-R; no release
+  printed the earlier text, `must be > 0`, which came with the check above and is not in the
+  2.1.1 jar. The library methods that take a
   threshold pass it to jmotif-sax unchecked, as before.
 - **CLI tests left a child JVM running:** when the test's own timeout interrupted `waitFor`,
   `TestCliOptionsExit` and `TestCliThresholdExit` returned without stopping the child, which

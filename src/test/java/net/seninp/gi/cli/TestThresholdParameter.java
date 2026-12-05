@@ -39,7 +39,7 @@ public class TestThresholdParameter {
 
   private static void assertRejected(Runnable parse, String got) {
     ParameterException e = assertThrows(ParameterException.class, parse::run);
-    assertEquals("normalization threshold must be > 0, got " + got, e.getMessage());
+    assertEquals("normalization threshold must be finite and > 0, got " + got, e.getMessage());
   }
 
   @Test
