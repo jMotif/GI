@@ -104,6 +104,10 @@ on them, such as pruned rule sets.
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
   so `a a a` gives R0 `R1 a` with R1 at 0. saxpy and jmotif-R did the opposite and now follow
   Java. `TestRePairOrder` pins it.
+- **Rule pruning (GI-6 follow-up):** tests and Javadoc only, no result changes. Rules dropped
+  earlier stay swap candidates; greedy ties are ties of the computed double; the swap drops
+  rules by the sum of their interval lengths. Two `TestRulePruningSwap` tests pin the first and
+  the last.
 
 ### Fixed
 - **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop

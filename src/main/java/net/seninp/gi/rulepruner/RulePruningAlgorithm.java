@@ -24,14 +24,19 @@ import java.util.TreeSet;
  *
  * <ol>
  * <li>Greedy cover: repeatedly take the rule with the best cover delta (newly covered points
- * weighted by encoding size), ties to the lowest rule number, while some rule covers a point not
- * yet covered; after each step drop chosen rules the others cover completely, checking them in
- * ascending rule number.</li>
- * <li>Swap step: take the unchosen rules in ascending rule number. If adding one lets two or more
- * chosen rules go without losing coverage, add it and drop them, then go on with the next rule.
- * Repeat such passes until one makes no swap. Chosen rules are dropped in ascending order of the
- * points they cover (the sum of their interval lengths), ties to the lower rule number,
- * re-checking coverage after each drop.</li>
+ * weighted by encoding size), ties in the computed delta to the lowest rule number, while some
+ * rule covers a point not yet covered; after each step drop chosen rules the others cover
+ * completely, checking them in ascending rule number. The delta is a double, so two deltas equal
+ * as fractions can round differently and then do not tie: (3/5)/24 = 0.024999999999999998 is
+ * less than (4/8)/20 = 0.025.</li>
+ * <li>Swap step: take the unchosen rules in ascending rule number, including rules dropped
+ * earlier. Whether a rule is chosen is checked when the pass reaches it, so a rule that a swap
+ * drops is tried again later in the same pass if its number is higher. If adding one lets
+ * two or more chosen rules go without losing coverage, add it and drop them, then go on with the
+ * next rule. Repeat such passes until one makes no swap. Chosen rules are dropped in ascending
+ * order of the points they cover (the sum of their interval lengths, so a point two intervals of
+ * a rule share counts twice), ties to the lower rule number, re-checking coverage after each
+ * drop.</li>
  * </ol>
  * Every order above is by rule number or point count: the chosen rules are kept in a TreeSet and
  * GrammarRules iterates in rule number order, so the result does not depend on hash iteration
@@ -95,7 +100,9 @@ public class RulePruningAlgorithm {
       int id = rule.getRuleNumber();
       if (!usedRules.contains(id) && !removedRules.contains(id)) {
         double delta = this.getCoverDelta(rule);
-        // grammarRules iterates in rule number order, so on a tie the lowest number stays
+        // grammarRules iterates in rule number order, so on a tie in the computed delta the
+        // lowest number stays. Deltas equal as fractions can round differently and then do not
+        // tie: (3/5)/24 = 0.024999999999999998 < (4/8)/20 = 0.025, so the second rule wins.
         if (delta > bestDelta) {
           bestDelta = delta;
           bestRule = rule;
@@ -207,6 +214,8 @@ public class RulePruningAlgorithm {
     while (swapped) {
       swapped = false;
       for (int candidateId : candidates) {
+        // membership is checked here, when the pass reaches the rule: rules dropped earlier, by
+        // the greedy step, by an earlier pass or earlier in this pass, are candidates again
         if (usedRules.contains(candidateId)) {
           continue;
         }
@@ -274,6 +283,10 @@ public class RulePruningAlgorithm {
     return false;
   }
 
+  /**
+   * The sum of the rule's interval lengths, not its distinct points: a point two of its intervals
+   * share counts twice.
+   */
   private static int pointCount(GrammarRuleRecord rule) {
     int res = 0;
     for (RuleInterval i : rule.getRuleIntervals()) {

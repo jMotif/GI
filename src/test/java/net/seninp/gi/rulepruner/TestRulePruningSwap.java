@@ -274,6 +274,40 @@ public class TestRulePruningSwap {
   }
 
   /**
+   * Greedy selection takes R2 [0, 3), R3 [6, 7), R5 ([1, 2), [4, 6)) and R6 ([0, 1), [3, 5)). The
+   * first pass swaps R1 ([2, 4), [4, 7)) in for R3 and R2. R2 is tried again later in the same
+   * pass and replaces R5 and R6: [0, 1, 2]. A swap step that skips rules dropped earlier, or tries
+   * only the rules unchosen when the pass starts, reaches R4 [0, 2) first, which replaces R5 and R6
+   * instead: [0, 1, 4].
+   */
+  @Test
+  public void testSwapRetriesRuleDroppedEarlierInPass() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a b", new int[] { 2, 4, 4, 7 }),
+          rule(2, "a", 0, 3), rule(3, "b", 6, 7), rule(4, "c", 0, 2),
+          rule(5, "d", new int[] { 1, 2, 4, 6 }), rule(6, "e", new int[] { 0, 1, 3, 5 }));
+      assertEquals("[0, 1, 2]", prunedIds(7, rules));
+    }
+  }
+
+  /**
+   * Greedy selection takes R2 ([2, 4), [3, 4)), R1 [0, 1) and R4 [1, 3). Swapping in R3 ([0, 2),
+   * [3, 4)) makes each of them redundant, but not both R2 and R4, which alone cover point 2. R2's
+   * intervals share point 3, so by the sum of interval lengths R2 covers 3 points and goes last,
+   * after R1 (1) and R4 (2): R1 and R4 are dropped and [0, 2, 3] remains. Counting distinct points,
+   * R2 (2) would tie with R4, go first by rule number, and leave [0, 3, 4].
+   */
+  @Test
+  public void testSwapDropOrderCountsSharedPointsTwice() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a", 0, 1),
+          rule(2, "b", new int[] { 2, 4, 3, 4 }), rule(3, "c", new int[] { 0, 2, 3, 4 }),
+          rule(4, "d", 1, 3));
+      assertEquals("[0, 2, 3]", prunedIds(4, rules));
+    }
+  }
+
+  /**
    * Pruning keeps every point the grammar covers: on seeded random walks, with both algorithms and
    * all three numerosity reductions, the pruned rules cover exactly the points all rules cover.
    */
