@@ -80,7 +80,28 @@ public class TestOptionParameters {
         { "10 100 10 10 50 10 2 30 9", "the grid visits alphabet sizes 2..29, outside 2..20,"
             + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 30 9\"" },
         { "10 100 10 10 50 10 2 22 1", "the grid visits alphabet sizes 2..21, outside 2..20,"
-            + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 22 1\"" } };
+            + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 22 1\"" },
+        // the maxima are exclusive: a minimum equal to its maximum visits no point
+        { "100 100 10 4 5 1 4 5 1", "the window minimum 100 equals its maximum, which is"
+            + " exclusive, so the grid is empty: \"100 100 10 4 5 1 4 5 1\"" },
+        { "100 130 10 4 4 1 4 5 1", "the PAA minimum 4 equals its maximum, which is exclusive,"
+            + " so the grid is empty: \"100 130 10 4 4 1 4 5 1\"" },
+        { "100 130 10 4 5 1 4 4 1", "the alphabet minimum 4 equals its maximum, which is"
+            + " exclusive, so the grid is empty: \"100 130 10 4 5 1 4 4 1\"" },
+        { "100 130 10 4 5 1 25 25 1", "the alphabet minimum 25 equals its maximum, which is"
+            + " exclusive, so the grid is empty: \"100 130 10 4 5 1 25 25 1\"" },
+        { "100 130 10 4 5 1 25 26 1", "the grid visits alphabet sizes 25..25, outside 2..20,"
+            + " the range NormalAlphabet supports: \"100 130 10 4 5 1 25 26 1\"" },
+        { "100 130 10 0 5 1 4 5 1",
+            "the PAA minimum must be at least 1, got 0: \"100 130 10 0 5 1 4 5 1\"" },
+        { "100 130 10 -2 5 1 4 5 1",
+            "the PAA minimum must be at least 1, got -2: \"100 130 10 -2 5 1 4 5 1\"" },
+        { "1 130 10 1 5 1 4 5 1",
+            "the window minimum must be at least 2, got 1: \"1 130 10 1 5 1 4 5 1\"" },
+        { "-10 130 10 4 5 1 4 5 1",
+            "the window minimum must be at least 2, got -10: \"-10 130 10 4 5 1 4 5 1\"" },
+        { "100 130 10 4 5 1 -3 5 1", "the grid visits alphabet sizes -3..4, outside 2..20,"
+            + " the range NormalAlphabet supports: \"100 130 10 4 5 1 -3 5 1\"" } };
     for (String[] c : cases) {
       assertRejected(new RulePrunerParameters(), c[1], "-b", c[0]);
       assertEquals(GRID, RulePrunerParameters.GRID_BOUNDARIES);
@@ -89,22 +110,14 @@ public class TestOptionParameters {
 
   @Test
   public void goodGridIsAccepted() {
-    for (String grid : new String[] { "10 100 30 2 8 3 2 8 3", " 1 2 3\t4 5 6 7 8 9 ",
-        "10 100 10 10 50 10 2 21 2" }) {
-      new JCommander(new RulePrunerParameters()).parse("-b", grid);
-      assertEquals(grid, RulePrunerParameters.GRID_BOUNDARIES);
-    }
-  }
-
-  /**
-   * Pins current behaviour: a minimum equal to its maximum passes the check, as in GrammarViz.
-   * The maxima are exclusive, so such a grid visits no point; RulePrunerPrinter then fails after
-   * writing its header. An alphabet range with min = max is not checked against 2..20 either.
-   */
-  @Test
-  public void gridWithMinEqualToMaxIsAccepted() {
-    for (String grid : new String[] { "100 100 10 4 5 1 4 5 1", "100 130 10 4 4 1 4 5 1",
-        "100 130 10 4 5 1 4 4 1", "100 130 10 4 5 1 25 25 1" }) {
+    // each grid samples at least one point
+    for (String grid : new String[] { "10 100 30 2 8 3 2 8 3",
+        // a tab and extra spaces between the values; window 2, PAA 1, alphabet 7
+        " 2 3 3\t1 2 6 7 8 9 ",
+        // the largest alphabet, 20
+        "10 100 10 10 50 10 2 21 2",
+        // the smallest grid: window 2, PAA 1 and alphabet 2 only
+        "2 3 1 1 2 1 2 3 1" }) {
       new JCommander(new RulePrunerParameters()).parse("-b", grid);
       assertEquals(grid, RulePrunerParameters.GRID_BOUNDARIES);
     }

@@ -113,6 +113,7 @@ The two algorithms perform similarly, with these differences:
  -   Sequitur rule subsequences vary more in length
  -   Sequitur rules usually cover more points than RePair rules
  -   Sequitur rule coverage depth is lower than that of RePair
+ -   Sequitur expands a rule with a trailing space (`a b c `) and RePair without one (`a b c`), so `RulePruningAlgorithm.getCoverDelta`, which counts the expanded string's characters, gives the same rule a different delta under each algorithm
 
 These differences affect the time series analysis built on the grammar, such as GrammarViz, RRA, and the archived [SAX-VSM-G](https://github.com/jMotif/sax-vsm-g) (archived 2026-12-02). The table lists numbers from runs of both algorithms with sliding window 150, PAA 6, alphabet 4, and EXACT numerosity reduction, on the series in `src/resources/test-data` (jmotif-gi 2.2.0-SNAPSHOT; time in milliseconds, best of three runs on one machine; cov.dpth is the mean number of rule intervals covering a point).
 

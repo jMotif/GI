@@ -94,8 +94,13 @@ public class RulePrunerPrinter {
         String dataFName = RulePrunerParameters.IN_FILE;
         double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
         if (!(Double.isNaN(RulePrunerParameters.SUBSAMPLING_FRACTION))) {
-          ts = Arrays.copyOfRange(ts, 0,
-              (int) Math.round((double) ts.length * RulePrunerParameters.SUBSAMPLING_FRACTION));
+          int keep = (int) Math
+              .round((double) ts.length * RulePrunerParameters.SUBSAMPLING_FRACTION);
+          if (keep == 0) {
+            throw new ParameterException("--subsample " + RulePrunerParameters.SUBSAMPLING_FRACTION
+                + " keeps 0 of the " + ts.length + " points");
+          }
+          ts = Arrays.copyOfRange(ts, 0, keep);
         }
 
         // printer out the params before starting
