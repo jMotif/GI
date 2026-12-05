@@ -48,7 +48,16 @@ public class TestCliThresholdExit {
       pb.environment().remove("JAVA_TOOL_OPTIONS");
       pb.environment().remove("JDK_JAVA_OPTIONS");
       Process p = pb.start();
-      assertTrue(mainClass.getSimpleName() + " did not exit", p.waitFor(60, TimeUnit.SECONDS));
+      try {
+        assertTrue(mainClass.getSimpleName() + " did not exit", p.waitFor(60, TimeUnit.SECONDS));
+      }
+      finally {
+        // the child outlives the test when waitFor times out or the test's own timeout
+        // interrupts it
+        if (p.isAlive()) {
+          p.destroyForcibly();
+        }
+      }
       return new Result(p.exitValue(), Files.readAllLines(err.toPath(), StandardCharsets.UTF_8));
     }
     finally {

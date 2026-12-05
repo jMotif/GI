@@ -54,7 +54,16 @@ public class TestCliOptionsExit {
       pb.environment().remove("JAVA_TOOL_OPTIONS");
       pb.environment().remove("JDK_JAVA_OPTIONS");
       Process p = pb.start();
-      assertTrue(mainClass.getSimpleName() + " did not exit", p.waitFor(60, TimeUnit.SECONDS));
+      try {
+        assertTrue(mainClass.getSimpleName() + " did not exit", p.waitFor(60, TimeUnit.SECONDS));
+      }
+      finally {
+        // the child outlives the test when waitFor times out or the test's own timeout
+        // interrupts it
+        if (p.isAlive()) {
+          p.destroyForcibly();
+        }
+      }
       return new Result(p.exitValue(), Files.readAllLines(out.toPath(), StandardCharsets.UTF_8),
           Files.readAllLines(err.toPath(), StandardCharsets.UTF_8));
     }
@@ -84,7 +93,12 @@ public class TestCliOptionsExit {
         { "stray", null, "unexpected argument: stray" },
         { "-b", "10 20", "the grid boundaries must contain exactly 9 whitespace-separated"
             + " integers, got 2: \"10 20\"" },
-        { "--subsample", "2", "--subsample must be a fraction in (0, 1], got 2.0" } };
+        { "--subsample", "2", "--subsample must be a fraction in (0, 1], got 2.0" },
+        // before, an empty grid wrote the header and ended in an IndexOutOfBoundsException
+        { "-b", "100 100 10 4 5 1 4 5 1", "the window minimum 100 equals its maximum, which is"
+            + " exclusive, so the grid is empty: \"100 100 10 4 5 1 4 5 1\"" },
+        { "-b", "10 100 30 0 8 3 2 8 3",
+            "the PAA minimum must be at least 1, got 0: \"10 100 30 0 8 3 2 8 3\"" } };
     for (String[] c : cases) {
       Path dir = Files.createTempDirectory("cli-options");
       File output = dir.resolve("out.txt").toFile();
@@ -102,6 +116,25 @@ public class TestCliOptionsExit {
       assertEquals(c[0], 255, r.exitCode & 0xFF);
       assertFalse(c[0] + " wrote output", output.exists());
     }
+  }
+
+  /**
+   * A fraction that keeps no point of the series is checked once the data is read, before any
+   * work. The parameter summary comes first on stderr, as in every run; before, the run ended in a
+   * SAXException stack trace.
+   */
+  @Test(timeout = 120000)
+  public void rulePrunerPrinterRejectsASubsampleOfNoPointsAndExits255() throws Exception {
+    Path dir = Files.createTempDirectory("cli-options");
+    File output = dir.resolve("out.txt").toFile();
+    Result r = run(RulePrunerPrinter.class, "-d", DATA, "-o", output.getPath(), "-b", GRID,
+        "--subsample", "1e-9");
+    String stderr = String.join("\n", r.stderr);
+    assertEquals(stderr, "--subsample 1.0E-9 keeps 0 of the 2299 points",
+        r.stderr.get(r.stderr.size() - 1));
+    assertFalse(stderr, stderr.contains("Exception"));
+    assertEquals(255, r.exitCode & 0xFF);
+    assertFalse("wrote output", output.exists());
   }
 
   @Test(timeout = 120000)
