@@ -156,6 +156,25 @@ on them, such as pruned rule sets.
   CLI in a child JVM and checks its stderr and exit code. The library methods that take a
   threshold (`SequiturFactory.series2SAXSequitur`, `RulePruner.sample`) pass it to jmotif-sax
   unchecked, as before. The check matches jmotif-sax's pending rule (jMotif/SAX#46).
+- **CLI unknown options, `-b`, `--subsample` and `--help`:** since the CLIs were added
+  (`RulePrunerPrinter` 0.4.0, `TS2Grammar` 0.8.3), JCommander put every argument they did not
+  recognise into an unused list, so `--bogus 5`, a stray word or `--threshold=0.5` (JCommander
+  reads only `--threshold 0.5`) was ignored and the CLI ran on its defaults with exit 0.
+  `--help` was ignored the same way, and the run then failed on the missing input file with a
+  `NullPointerException`. `RulePrunerPrinter` read `-b` only when it reached the grid: fewer
+  than 9 values or a non-integer ended in a stack trace (exit 255), 10 or more values ran on the
+  first 9, a step of 0 never ended, and a minimum above its maximum or an alphabet size outside
+  2..20 wrote part of the output file before the stack trace. `--subsample 2` ran on the
+  series padded with zeros (exit 0), and `--subsample` 0 or below ended in a stack trace. Both
+  CLIs now stop while parsing the arguments and print one line without a stack trace, such as
+  `unknown option: --bogus`, `unexpected argument: stray`,
+  `the window step must be positive, got 0: "10 100 0 10 50 10 2 12 2"` or
+  `--subsample must be a fraction in (0, 1], got 2.0`, and exit with the codes of their other
+  parsing errors (`TS2Grammar` 1, `RulePrunerPrinter` 255). The `-b` and `--subsample` checks
+  and messages are GrammarViz's; the grid maxima stay exclusive. `--help` and `-h` print the
+  usage and exit 0. Valid command lines give the same output as before.
+  `TestOptionParameters` checks the parameter classes and `TestCliOptionsExit` runs each CLI
+  in a child JVM.
 
 ### Build
 - **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes
