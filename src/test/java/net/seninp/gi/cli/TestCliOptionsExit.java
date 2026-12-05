@@ -137,6 +137,22 @@ public class TestCliOptionsExit {
     assertFalse("wrote output", output.exists());
   }
 
+  /**
+   * A fraction that keeps one point passes the subsample check: 2.2e-4 of 2,299 points rounds to
+   * 1. The run then fails, because every window of the grid is longer than one point; the test
+   * checks only that the subsample check let it through.
+   */
+  @Test(timeout = 120000)
+  public void rulePrunerPrinterKeepsASubsampleOfOnePoint() throws Exception {
+    Path dir = Files.createTempDirectory("cli-options");
+    File output = dir.resolve("out.txt").toFile();
+    Result r = run(RulePrunerPrinter.class, "-d", DATA, "-o", output.getPath(), "-b", GRID,
+        "--subsample", "2.2e-4");
+    String stderr = String.join("\n", r.stderr);
+    assertTrue(stderr, r.stderr.contains("  working with series of 1 points ... "));
+    assertFalse(stderr, stderr.contains("keeps"));
+  }
+
   @Test(timeout = 120000)
   public void helpPrintsTheUsageAndExits0() throws Exception {
     for (Class<?> main : new Class<?>[] { TS2Grammar.class, RulePrunerPrinter.class }) {

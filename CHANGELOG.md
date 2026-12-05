@@ -184,19 +184,20 @@ on them, such as pruned rule sets.
   in a child JVM.
 - **CLI `-b` grids that visit no point or bad sizes, and `--subsample` that keeps no point:**
   the `-b` check above still let through grids that `RulePrunerPrinter` cannot sample. Its grid
-  has had no lower bounds since the CLI was added (0.4.0, 630eb0b). On master before this
-  change: a minimum equal to its maximum (the maxima are exclusive, so the grid is empty) wrote
-  the header and ended in an `IndexOutOfBoundsException`, exit 255 (since 0.5.0, 266dd59; 0.4.0
-  wrote the header only and exited 0); such an alphabet range was not checked against 2..20 either; a PAA
-  minimum of 0 ended in an `ArrayIndexOutOfBoundsException` and a negative one in a
-  `NegativeArraySizeException`, after writing the header; a window minimum of 1 or below ran
-  and wrote results (`-b "1 130 10 1 5 1 4 5 1"` wrote 50 rows, exit 0). A `--subsample` that
-  keeps no point of the series (`--subsample 1e-9`, or `1e-4` on the 2,299-point ecg0606) has
-  run on an empty series since the option was added (0.4.0, 11677b4) and ended in a
-  `SAXException` stack trace. `RulePrunerPrinter` now stops with one line and exit 255, and
-  writes no output: while parsing, `the window minimum 100 equals its maximum, which is
-  exclusive, so the grid is empty: "100 100 10 4 5 1 4 5 1"`,
-  `the PAA minimum must be at least 1, got 0: "..."` or
+  has had no lower bounds since the first working parser (9e2d8d6, 0.4.0; 630eb0b had a stub).
+  On master before this change: a minimum equal to its maximum (the maxima are exclusive, so the
+  grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255 (since
+  0.5.0, 266dd59; 0.4.0 wrote the header only and exited 0); such an alphabet range was not
+  checked against 2..20 either; a PAA minimum of 0 ended in an `ArrayIndexOutOfBoundsException`
+  and a negative one in a `NegativeArraySizeException`, after writing the header; a window
+  minimum of 1 or below ran and wrote results (`-b "1 130 10 1 5 1 4 5 1"` wrote the header and
+  49 rows, exit 0). A `--subsample` that keeps no point of the series (`--subsample 1e-9`, or
+  `1e-4` on the 2,299-point ecg0606) has run on an empty series since the option was added
+  (0.4.0, 11677b4): up to 0.9.0 it wrote rows of NaN and exited 0, and from 0.9.1, which pins
+  jmotif-sax 1.0.8 and its window-length check, it ended in a `SAXException` stack trace, exit
+  255. `RulePrunerPrinter` now stops with one line and exit 255, and writes no output: while
+  parsing, `the window minimum 100 equals its maximum, which is exclusive, so the grid is
+  empty: "100 100 10 4 5 1 4 5 1"`, `the PAA minimum must be at least 1, got 0: "..."` or
   `the window minimum must be at least 2, got 1: "..."`; and after reading the data, before
   any work, `--subsample 1.0E-9 keeps 0 of the 2299 points` (the parameter summary still comes
   first on stderr). Negative minima fall under these bounds. A grid whose every PAA size
@@ -204,10 +205,9 @@ on them, such as pruned rule sets.
   the window still ends in a `SAXException`. Valid command lines give the same output as
   before. `TestOptionParameters.badGridIsRejected` and `TestCliOptionsExit` cover the cases;
   the GI#44 test that pinned the min = max behaviour now expects the rejection.
-- **CLI tests leave no child JVM behind:** `TestCliOptionsExit` and `TestCliThresholdExit`
-  now destroy the child when `waitFor` times out or the test's own timeout interrupts it.
-- **README (GI-28):** the Sequitur and RePair comparison says that the two expand a rule with
-  and without a trailing space, so `getCoverDelta` differs between them for the same rule.
+- **CLI tests left a child JVM running:** when the test's own timeout interrupted `waitFor`,
+  `TestCliOptionsExit` and `TestCliThresholdExit` returned without stopping the child, which
+  could keep running after the build. They now destroy it then, and when `waitFor` times out.
 
 ### Build
 - **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes
@@ -232,6 +232,8 @@ on them, such as pruned rule sets.
   several lines, runs `mvn ... install`. The 2.1.0 entry below is corrected.
 
 ### Docs
+- **README (GI-28):** the Sequitur and RePair comparison says that the two expand a rule with
+  and without a trailing space, so `getCoverDelta` differs between them for the same rule.
 - **README:** the Sequitur and RePair table is regenerated from the series in
   `src/resources/test-data` with this code. The old table did not match 2.1.1 either: for
   example, it gave NPRS 43 as 4,000 points (the file has 18,020) and ECG 0606 as 67 Sequitur

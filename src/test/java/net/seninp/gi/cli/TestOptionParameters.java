@@ -110,9 +110,14 @@ public class TestOptionParameters {
 
   @Test
   public void goodGridIsAccepted() {
-    // the smallest grid: window 2, PAA 1 and alphabet 2 only
-    for (String grid : new String[] { "10 100 30 2 8 3 2 8 3", " 2 3 3\t4 5 6 7 8 9 ",
-        "10 100 10 10 50 10 2 21 2", "2 3 1 1 2 1 2 3 1" }) {
+    // each grid samples at least one point
+    for (String grid : new String[] { "10 100 30 2 8 3 2 8 3",
+        // a tab and extra spaces between the values; window 2, PAA 1, alphabet 7
+        " 2 3 3\t1 2 6 7 8 9 ",
+        // the largest alphabet, 20
+        "10 100 10 10 50 10 2 21 2",
+        // the smallest grid: window 2, PAA 1 and alphabet 2 only
+        "2 3 1 1 2 1 2 3 1" }) {
       new JCommander(new RulePrunerParameters()).parse("-b", grid);
       assertEquals(grid, RulePrunerParameters.GRID_BOUNDARIES);
     }
