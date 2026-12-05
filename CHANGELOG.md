@@ -216,7 +216,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255. The
   exception dates from 0.5.0 (266dd59), but 0.5.0 to 0.8.4 wrote no output file, so the header
   came first only from 0.8.5; 0.4.0 wrote the header only and exited 0. (Corrected 2026-12-05:
-  this entry said the header was written from 0.5.0.) such an alphabet range was not
+  this entry said the header was written from 0.5.0.) Such a range on the alphabet axis was not
   checked against 2..20 either; a PAA minimum of 0 ended in an `ArrayIndexOutOfBoundsException`
   and a negative one in a `NegativeArraySizeException`, after writing the header; a window
   minimum of 1 or below ran and wrote results (`-b "1 130 10 1 5 1 4 5 1"` wrote the header and
