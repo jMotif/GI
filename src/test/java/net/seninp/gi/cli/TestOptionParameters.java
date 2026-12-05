@@ -96,6 +96,20 @@ public class TestOptionParameters {
     }
   }
 
+  /**
+   * Pins current behaviour: a minimum equal to its maximum passes the check, as in GrammarViz.
+   * The maxima are exclusive, so such a grid visits no point; RulePrunerPrinter then fails after
+   * writing its header. An alphabet range with min = max is not checked against 2..20 either.
+   */
+  @Test
+  public void gridWithMinEqualToMaxIsAccepted() {
+    for (String grid : new String[] { "100 100 10 4 5 1 4 5 1", "100 130 10 4 4 1 4 5 1",
+        "100 130 10 4 5 1 4 4 1", "100 130 10 4 5 1 25 25 1" }) {
+      new JCommander(new RulePrunerParameters()).parse("-b", grid);
+      assertEquals(grid, RulePrunerParameters.GRID_BOUNDARIES);
+    }
+  }
+
   @Test
   public void subsampleOutsideZeroToOneIsRejected() {
     for (String f : new String[] { "2", "1.01", "0", "-0.5" }) {
