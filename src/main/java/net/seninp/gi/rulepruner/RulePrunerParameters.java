@@ -5,6 +5,7 @@ import java.util.List;
 import com.beust.jcommander.Parameter;
 import net.seninp.gi.GIAlgorithm;
 import net.seninp.gi.cli.NormalizationThresholdValidator;
+import net.seninp.gi.cli.UnknownArgumentValidator;
 import net.seninp.jmotif.sax.NumerosityReductionStrategy;
 
 /**
@@ -17,8 +18,11 @@ public class RulePrunerParameters {
 
   // general setup
   //
-  @Parameter
+  @Parameter(validateWith = UnknownArgumentValidator.class)
   public List<String> parameters = new ArrayList<>();
+
+  @Parameter(names = { "--help", "-h" }, help = true, description = "Print this usage text")
+  public boolean help;
 
   // dataset
   //
@@ -47,13 +51,15 @@ public class RulePrunerParameters {
   // sub-sampling parameter
   //
   @Parameter(names = {
-      "--subsample" }, description = "subsampling fraction (0.0 - 1.0) for longer time series")
+      "--subsample" }, description = "subsampling fraction in (0, 1] for longer time series",
+      validateValueWith = SubsamplingFractionValidator.class)
   public static Double SUBSAMPLING_FRACTION = Double.NaN;
 
   // grid boundaries for discretization parameters
   //
   @Parameter(names = { "--bounds",
-      "-b" }, description = "grid boundaries (Wmin Wmax Wstep Pmin Pmax Pstep Amin Amax Astep)")
+      "-b" }, description = "grid boundaries (Wmin Wmax Wstep Pmin Pmax Pstep Amin Amax Astep)",
+      validateValueWith = GridBoundariesValidator.class)
   public static String GRID_BOUNDARIES = "10 100 10 10 50 10 2 12 2";
 
 }

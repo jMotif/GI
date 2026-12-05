@@ -60,6 +60,10 @@ public class RulePrunerPrinter {
       else {
         
         jct.parse(args);
+        if (params.help) {
+          jct.usage();
+          return;
+        }
 
         // get params printed
         //
@@ -98,7 +102,7 @@ public class RulePrunerPrinter {
         System.err.println("  working with series of " + ts.length + " points ... " + CR);
 
         // parse the boundaries params
-        int[] boundaries = toBoundaries(RulePrunerParameters.GRID_BOUNDARIES);
+        int[] boundaries = GridBoundariesValidator.toBoundaries(RulePrunerParameters.GRID_BOUNDARIES);
 
         // create the output file
         try (BufferedWriter bw = new BufferedWriter(
@@ -151,21 +155,6 @@ public class RulePrunerPrinter {
       System.exit(-1);
     }
 
-  }
-
-  /**
-   * Converts a param string to boundaries array.
-   * 
-   * @param str
-   * @return
-   */
-  private static int[] toBoundaries(String str) {
-    int[] res = new int[9];
-    String[] split = str.split("\\s+");
-    for (int i = 0; i < 9; i++) {
-      res[i] = Integer.valueOf(split[i]).intValue();
-    }
-    return res;
   }
 
 }

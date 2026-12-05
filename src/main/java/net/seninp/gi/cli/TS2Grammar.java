@@ -56,6 +56,10 @@ public class TS2Grammar {
       System.err.println(e.getMessage());
       System.exit(1);
     }
+    if (params.help) {
+      jct.usage();
+      return;
+    }
 
     // get params printed
     //
