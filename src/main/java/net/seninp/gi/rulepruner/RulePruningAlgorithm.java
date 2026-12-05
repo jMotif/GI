@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Implement algorithm for pruning rules based on optimal covering search.
@@ -24,13 +25,14 @@ import java.util.Set;
  * <ol>
  * <li>Greedy cover: repeatedly take the rule with the best cover delta (newly covered points
  * weighted by encoding size) while some rule covers a point not yet covered; after each step drop
- * any chosen rule the others cover completely.</li>
+ * chosen rules the others cover completely, checking them in ascending rule number.</li>
  * <li>Swap step: take the unchosen rules in ascending rule number. If adding one lets two or more
  * chosen rules go without losing coverage, add it and drop them; repeat until no swap applies.
  * Chosen rules are dropped in ascending order of the points they cover (the sum of their interval
  * lengths), ties by rule number, re-checking coverage after each drop.</li>
  * </ol>
- * Both orders are explicit, so the result does not depend on hash iteration order.
+ * Every order is explicit (the chosen rules are kept in a TreeSet), so the result does not depend
+ * on hash iteration order.
  */
 public class RulePruningAlgorithm {
 
@@ -45,8 +47,8 @@ public class RulePruningAlgorithm {
     this.grammarRules = grammarRules;
     this.range = new boolean[tsLength];
 
-    // these are the rules used in the current cover
-    this.usedRules = new HashSet<>();
+    // these are the rules used in the current cover, iterated in ascending rule number
+    this.usedRules = new TreeSet<>();
     usedRules.add(0);
 
     // these are the rules that were excluded as not contributing anymore

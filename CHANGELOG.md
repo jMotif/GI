@@ -59,7 +59,8 @@ sets.
   the best remaining rule even when it covered no new point. On a series the rules do not cover
   completely, it therefore ran once per rule, and a zero-gain rule that covered several chosen
   rules swapped them out, in hash order. On fully covered series the loop stopped early and no
-  swap happened. Pruning now stops when no rule covers a new point, then runs an explicit swap
+  swap happened. Pruning now stops when no rule covers a new point, and checks the chosen rules
+  for redundancy in ascending rule number, not in hash order. It then runs an explicit swap
   step: unchosen rules in ascending rule number; a rule is swapped in when two or more chosen
   rules can go without losing coverage, those dropped in ascending order of the points they
   cover, ties by rule number; repeated until no swap applies. The class Javadoc states the
@@ -72,8 +73,8 @@ sets.
   example ecg0606 with Sequitur, window 100, PAA 4, alphabet 4, EXACT: R17, R43, R46, R50, R55,
   R58 become R1, R17, R43, R46. GrammarViz's `TestGrammarReductor` golden (`RulePruner.sample`
   on ecg0606, Sequitur, window 100, PAA 5, alphabet 4, EXACT: 70 rules, 8 after pruning) is
-  unchanged. GrammarViz's parameter sampler, RRAPRUNED and the `TS2SequiturGrammar` CLI prune
-  with this class.
+  unchanged; with RePair the same call keeps 5 of 81 rules. GrammarViz's parameter sampler,
+  RRAPRUNED and the `TS2SequiturGrammar` CLI prune with this class.
 
 ### Unchanged, now tested
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
