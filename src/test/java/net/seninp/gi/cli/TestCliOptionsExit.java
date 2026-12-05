@@ -179,6 +179,25 @@ public class TestCliOptionsExit {
     }
   }
 
+  /**
+   * An empty data file is rejected once it is read. Before, the run wrote the header and ended in
+   * a SAXException stack trace.
+   */
+  @Test(timeout = 120000)
+  public void rulePrunerPrinterRejectsAnEmptySeriesAndExits255() throws Exception {
+    Path dir = Files.createTempDirectory("cli-options");
+    File data = dir.resolve("empty.txt").toFile();
+    Files.write(data.toPath(), new byte[0]);
+    File output = dir.resolve("out.txt").toFile();
+    Result r = run(RulePrunerPrinter.class, "-d", data.getPath(), "-o", output.getPath(), "-b",
+        "2 3 1 1 2 1 2 3 1");
+    String stderr = String.join("\n", r.stderr);
+    assertEquals(stderr, "the series is empty", r.stderr.get(r.stderr.size() - 1));
+    assertFalse(stderr, stderr.contains("Exception"));
+    assertEquals(255, r.exitCode & 0xFF);
+    assertFalse("wrote output", output.exists());
+  }
+
   /** The window, PAA and alphabet sizes of each output row, as "w,p,a". */
   private static List<String> sampledPoints(File output) throws IOException {
     List<String> lines = Files.readAllLines(output.toPath(), StandardCharsets.UTF_8);
@@ -192,14 +211,18 @@ public class TestCliOptionsExit {
 
   /**
    * The grid maxima are inclusive. Before, "10 20 10 2 4 2 3 4 1" sampled window 10, PAA 2 and
-   * alphabet 3 only; the second grid's PAA step would overflow an int loop variable past its
-   * maximum, Integer.MAX_VALUE.
+   * alphabet 3 only. In the next three grids a step past the maximum would overflow an int loop
+   * variable, on the PAA, window and alphabet axes.
    */
   @Test(timeout = 120000)
   public void rulePrunerPrinterVisitsTheGridMaxima() throws Exception {
     String[][] cases = {
         { "10 20 10 2 4 2 3 4 1", "10,2,3 10,2,4 10,4,3 10,4,4 20,2,3 20,2,4 20,4,3 20,4,4" },
         { "10 20 10 1 2147483647 2147483646 2 3 1", "10,1,2 10,1,3 20,1,2 20,1,3" },
+        // a window or alphabet step past Integer.MAX_VALUE: before, the int counter wrapped,
+        // sampling windows 10, 8, 6, 4 and 2, or a negative alphabet size
+        { "10 2147483647 2147483647 2 4 2 3 4 1", "10,2,3 10,2,4 10,4,3 10,4,4" },
+        { "10 20 10 2 4 2 3 2147483647 2147483647", "10,2,3 10,4,3 20,2,3 20,4,3" },
         // windows 30 and 60; PAA 40 is skipped at window 30
         { "30 60 30 20 40 20 4 4 1", "30,20,4 60,20,4 60,40,4" } };
     for (String[] c : cases) {

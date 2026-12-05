@@ -126,10 +126,15 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   maximum, so `2 21 1` now fails (`the grid visits alphabet sizes 2..21, ...`) where it
   visited 2 to 20. A grid whose maxima no step reaches, such as `10 95 30 2 9 3 2 9 3`, samples
   the same points as before; in 22 such runs the output file, stderr and exit code were
-  byte-identical, and stdout too apart from log timestamps. The loop counters are
-  `long`, so a maximum near `Integer.MAX_VALUE` cannot overflow them. **Results change:** the
-  output file has more rows, and the best parameters printed can differ. GrammarViz's
-  RRASAMPLED and EXPERIMENT grids take the same rule.
+  byte-identical, and stdout too apart from log timestamps. The loop counters are now `long`.
+  Before, a step that took an `int` counter past `Integer.MAX_VALUE` wrapped it to a negative
+  value, and the loop went on: `-b "10 2147483647 2147483647 2 4 2 3 4 1"` sampled windows 10,
+  8, 6, 4 and 2 and exited 0 (0.4.0, 0.9.0 and 2.1.1), and `-b "10 20 10 2 4 2 3 2147483647
+  2147483647"` reached a negative alphabet size and ended in `SAXException: Invalid alphabet
+  size`, exit 255 (2.1.1). The first now samples window 10 only, and the second alphabet 3
+  only. **Results change:** the output file has more rows, and the best parameters printed can
+  differ. GrammarViz's RRASAMPLED and EXPERIMENT grids are to take the same rule in GrammarViz
+  3.1.0; its master still stops before the maxima.
 
 ### Fixed
 - **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop
@@ -208,8 +213,10 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   the `-b` check above still let through grids that `RulePrunerPrinter` cannot sample. Its grid
   has had no lower bounds since the first working parser (9e2d8d6, 0.4.0; 630eb0b had a stub).
   On master before this change: a minimum equal to its maximum (the maxima are exclusive, so the
-  grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255 (since
-  0.5.0, 266dd59; 0.4.0 wrote the header only and exited 0); such an alphabet range was not
+  grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255. The
+  exception dates from 0.5.0 (266dd59), but 0.5.0 to 0.8.4 wrote no output file, so the header
+  came first only from 0.8.5; 0.4.0 wrote the header only and exited 0. (Corrected 2026-12-05:
+  this entry said the header was written from 0.5.0.) such an alphabet range was not
   checked against 2..20 either; a PAA minimum of 0 ended in an `ArrayIndexOutOfBoundsException`
   and a negative one in a `NegativeArraySizeException`, after writing the header; a window
   minimum of 1 or below ran and wrote results (`-b "1 130 10 1 5 1 4 5 1"` wrote the header and
@@ -233,7 +240,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
 - **CLI `-b` grids in which every PAA size exceeds every window size:** the grid skips a PAA
   size larger than the window, so such a grid samples no point. Since 0.5.0 (266dd59)
   `RulePrunerPrinter` ended in an `IndexOutOfBoundsException`, exit 255, without an output
-  file in 0.5.0 and after writing the header in 0.9.1 and 2.1.1; 0.4.0 wrote the header only
+  file in 0.5.0 to 0.8.4 and after writing the header from 0.8.5; 0.4.0 wrote the header only
   and exited 0. It now stops while parsing, before reading the
   data, prints `the PAA minimum 30 exceeds the largest window size 20, so the grid samples no
   point: "10 20 10 30 40 10 2 5 1"`, exits 255 and writes no output. The largest window size
@@ -242,19 +249,29 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `RulePrunerPrinter` sampled every grid window, even one longer than the series or than the
   points `--subsample` keeps. With `-b "500 600 100 4 5 1 3 4 1" --subsample 0.1` on ecg0606
   (230 points), 0.4.0 and 0.9.0 wrote a row for window 500 and exited 0 (0.9.0's row has an
-  approximation distance of NaN and coverage 0); 0.9.1, which pins jmotif-sax 1.0.8 and its
-  window-length check, and 2.1.1 wrote the header and ended in a `SAXException` stack trace,
-  exit 255. Once the data is read, before any work, the CLI now checks the
+  approximation distance of NaN and coverage 0). 0.9.1, which pins jmotif-sax 1.0.8 and its
+  window-length check, and every later release ended in a `SAXException` stack trace, exit
+  255; up to 2.0.1 the output file was left empty, and from 2.0.2 it holds the header. Once
+  the data is read, before any work, the CLI now checks the
   largest window the grid visits against the sample, the whole series without
   `--subsample`, and stops with GrammarViz's message (`GrammarVizAnomaly`'s RRASAMPLED and
   EXPERIMENT): `the grid visits window sizes up to 2400, which exceeds the series length
   2299`, or `the grid visits window sizes up to 600, which exceeds the 575 points
   --subsample 0.25 keeps of 2299` (`1 point` for one). It exits 255 and writes no output; the
   parameter summary still comes first on stderr. A window as long as the sample is accepted.
+  An empty data file now stops at the same point with `the series is empty`, exit 255 and no
+  output, with or without `--subsample`. Before, 0.9.1 and later releases ended in the same
+  `SAXException` stack trace, and 0.4.0 and 0.8.5 to 0.9.0 sampled the empty series and
+  exited 0.
 - **CLI `-d` and `-o` are required:** in every release with these CLIs (`RulePrunerPrinter`
-  from 0.4.0, `TS2Grammar` from 0.8.3), a command line without `-d` or `-o` ended in a
-  `NullPointerException` stack trace (`RulePrunerPrinter` exit 255, `TS2Grammar` 1);
-  `TS2Grammar` without `-o` read the data and inferred the grammar first. Both options are now
+  from 0.4.0, `TS2Grammar` from 0.8.3), a command line without `-d` ended in a
+  `NullPointerException` stack trace (`RulePrunerPrinter` exit 255, `TS2Grammar` 1), and so
+  did `TS2Grammar` without `-o`, after reading the data and inferring the grammar.
+  `RulePrunerPrinter` without `-o` ended the same way in 0.4.0 and from 0.8.5. In 0.5.0 to
+  0.8.4 it wrote no output file at all: 0ef2222 (first in 0.5.0) commented the writer out and
+  ed22e3f (first in 0.8.5) restored it. Without `-o`, 0.5.0 and 0.8.0 to 0.8.3 sampled the
+  grid, printed the best parameters and exited 0; 0.6.0, 0.7.0 and 0.8.4 failed on the grids
+  tried, with or without `-o`, for other reasons. Both options are now
   `required = true`, so the CLIs stop while parsing and print JCommander's line, such as
   `The following option is required: [--data_out | -o]` or `The following options are
   required: [--data | -d], [--out | -o]`, with exit 1 (`TS2Grammar`) or 255

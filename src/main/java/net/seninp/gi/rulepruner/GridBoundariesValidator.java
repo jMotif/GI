@@ -124,15 +124,21 @@ public class GridBoundariesValidator implements IValueValidator<String> {
   }
 
   /**
-   * Checks the sampling grid against the loaded series: --subsample must keep at least one
-   * point, and no window the grid visits may be longer than the sample.
+   * Checks the sampling grid against the loaded series: the series must not be empty,
+   * --subsample must keep at least one point, and no window the grid visits may be longer than
+   * the sample.
    *
    * @param bounds the grid, as {@link #toBoundaries(String)} returns it.
    * @param seriesLength the length of the series.
    * @param fraction the --subsample fraction, NaN if not set.
-   * @throws IllegalArgumentException if the sample is empty or a window does not fit it.
+   * @throws IllegalArgumentException if the series or the sample is empty or a window does not
+   *     fit the sample.
    */
   static void checkGridFitsSeries(int[] bounds, int seriesLength, double fraction) {
+    if (seriesLength == 0) {
+      // before --subsample's check, whose message would name a fraction that may not be set
+      throw new IllegalArgumentException("the series is empty");
+    }
     int sample = sampleLength(seriesLength, fraction);
     if (sample == 0) {
       throw new IllegalArgumentException(

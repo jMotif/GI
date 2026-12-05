@@ -67,6 +67,12 @@ public class TestGridFitsSeries {
   }
 
   @Test
+  public void anEmptySeriesIsRejected() {
+    assertRejected("2 3 1 1 2 1 2 3 1", 0, Double.NaN, "the series is empty");
+    assertRejected("2 3 1 1 2 1 2 3 1", 0, 0.5, "the series is empty");
+  }
+
+  @Test
   public void aSubsampleOfNoPointsIsRejected() {
     assertRejected("10 100 30 2 8 3 2 8 3", 2299, 1e-9,
         "--subsample 1.0E-9 keeps 0 of the 2299 points");
