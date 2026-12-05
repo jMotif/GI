@@ -9,7 +9,8 @@ history kept in the README.
 
 The next release is 2.2.0: the first six entries change results. RePair grammars, rule
 intervals and yields and Sequitur rule occurrences differ from 2.1.1, and so do results built
-on them, such as pruned rule sets.
+on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes its maxima
+(under Changed), so it samples more points.
 
 ### Changed results
 - **RePair rule intervals under EXACT and MINDIST (GI-2):** since the first release (0.0.1,
@@ -112,6 +113,29 @@ on them, such as pruned rule sets.
   points, both counted per interval, and L the expanded rule string's length plus the number
   of intervals, the delta is n/L with no overlap and (n/(n+o))/L with one.
 
+### Changed
+- **`RulePrunerPrinter -b` maxima are inclusive (GV-3):** since the CLI was added (630eb0b,
+  0.4.0), each grid loop stopped before its maximum: `-b "10 20 10 2 4 2 3 4 1"` sampled
+  window 10, PAA 2 and alphabet 3 only, in 0.4.0 and 2.1.1 alike. A grid now visits min,
+  min + step, and so on up to the largest value that does not exceed the maximum, so a maximum
+  that a step reaches adds one value on its axis. That grid now samples 8 points (windows 10
+  and 20, PAA 2 and 4, alphabet 3 and 4), and the default `10 100 10 10 50 10 2 12 2` samples
+  240 points instead of 150 (window 100, PAA 50 and alphabet 12 are added). A minimum equal to
+  its maximum is a range of one value: `100 100 10 4 4 1 4 4 1` samples window 100, PAA 4 and
+  alphabet 4, where the check below rejected it as empty. The alphabet check counts the
+  maximum, so `2 21 1` now fails (`the grid visits alphabet sizes 2..21, ...`) where it
+  visited 2 to 20. A grid whose maxima no step reaches, such as `10 95 30 2 9 3 2 9 3`, samples
+  the same points as before; in 22 such runs the output file, stderr and exit code were
+  byte-identical, and stdout too apart from log timestamps. The loop counters are now `long`.
+  Before, a step that took an `int` counter past `Integer.MAX_VALUE` wrapped it to a negative
+  value, and the loop went on: `-b "10 2147483647 2147483647 2 4 2 3 4 1"` sampled windows 10,
+  8, 6, 4 and 2 and exited 0 (0.4.0, 0.9.0 and 2.1.1), and `-b "10 20 10 2 4 2 3 2147483647
+  2147483647"` reached a negative alphabet size and ended in `SAXException: Invalid alphabet
+  size`, exit 255 (2.1.1). The first now samples window 10 only, and the second alphabet 3
+  only. **Results change:** the output file has more rows, and the best parameters printed can
+  differ. GrammarViz's RRASAMPLED and EXPERIMENT grids are to take the same rule in GrammarViz
+  3.1.0; its master still stops before the maxima.
+
 ### Fixed
 - **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop
   kept an interval counter that started at 0 and went negative at the first rule, so its
@@ -150,11 +174,13 @@ on them, such as pruned rule sets.
   became `aaaa` instead of `cccc`, and `RulePrunerPrinter` reported an approximation distance
   of NaN at 0 and -0.01 and 4.40 at NaN, where 0.01 gives 0.666. Both CLIs exited 0 with no
   warning. Both now stop while parsing the arguments, print
-  `normalization threshold must be > 0, got 0.0` (the value given) without a stack trace,
+  `normalization threshold must be finite and > 0, got 0.0` (the value given) without a stack
+  trace,
   and exit non-zero: `TS2Grammar` 1, `RulePrunerPrinter` 255, the codes their other parsing
   errors use. Their other parsing errors, such as `--threshold abc`, now also print only the
   message (`"--threshold": couldn't convert "abc" to a double`), with the same codes.
-  `+Infinity` is still accepted. Passing 0 now fails; the default 0.01 is unchanged.
+  `+Infinity` was still accepted by this change; it is now rejected too (below). Passing 0 now
+  fails; the default 0.01 is unchanged.
   `TestThresholdParameter` checks the parameter classes and `TestCliThresholdExit` runs each
   CLI in a child JVM and checks its stderr and exit code. The library methods that take a
   threshold (`SequiturFactory.series2SAXSequitur`, `RulePruner.sample`) pass it to jmotif-sax
@@ -178,7 +204,8 @@ on them, such as pruned rule sets.
   `the window step must be positive, got 0: "10 100 0 10 50 10 2 12 2"` or
   `--subsample must be a fraction in (0, 1], got 2.0`, and exit with the codes of their other
   parsing errors (`TS2Grammar` 1, `RulePrunerPrinter` 255). The `-b` and `--subsample` checks
-  and messages are GrammarViz's; the grid maxima stay exclusive. `--help` and `-h` print the
+  and messages are GrammarViz's; the grid maxima stayed exclusive in this change (they are
+  inclusive now, under Changed). `--help` and `-h` print the
   usage and exit 0. Valid command lines give the same output as before.
   `TestOptionParameters` checks the parameter classes and `TestCliOptionsExit` runs each CLI
   in a child JVM.
@@ -186,8 +213,10 @@ on them, such as pruned rule sets.
   the `-b` check above still let through grids that `RulePrunerPrinter` cannot sample. Its grid
   has had no lower bounds since the first working parser (9e2d8d6, 0.4.0; 630eb0b had a stub).
   On master before this change: a minimum equal to its maximum (the maxima are exclusive, so the
-  grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255 (since
-  0.5.0, 266dd59; 0.4.0 wrote the header only and exited 0); such an alphabet range was not
+  grid is empty) wrote the header and ended in an `IndexOutOfBoundsException`, exit 255. The
+  exception dates from 0.5.0 (266dd59), but 0.5.0 to 0.8.4 wrote no output file, so the header
+  came first only from 0.8.5; 0.4.0 wrote the header only and exited 0. (Corrected 2026-12-05:
+  this entry said the header was written from 0.5.0.) Such a range on the alphabet axis was not
   checked against 2..20 either; a PAA minimum of 0 ended in an `ArrayIndexOutOfBoundsException`
   and a negative one in a `NegativeArraySizeException`, after writing the header; a window
   minimum of 1 or below ran and wrote results (`-b "1 130 10 1 5 1 4 5 1"` wrote the header and
@@ -204,7 +233,68 @@ on them, such as pruned rule sets.
   exceeds every window size still writes the header and fails, and a subsample shorter than
   the window still ends in a `SAXException`. Valid command lines give the same output as
   before. `TestOptionParameters.badGridIsRejected` and `TestCliOptionsExit` cover the cases;
-  the GI#44 test that pinned the min = max behaviour now expects the rejection.
+  the GI#44 test that pinned the min = max behaviour now expects the rejection. *Superseded in
+  part:* with inclusive maxima (under Changed) a minimum equal to its maximum samples one value,
+  so the `equals its maximum` message is gone, and the two cases this entry left open are now
+  rejected (the next two entries).
+- **CLI `-b` grids in which every PAA size exceeds every window size:** the grid skips a PAA
+  size larger than the window, so such a grid samples no point. Since 0.5.0 (266dd59)
+  `RulePrunerPrinter` ended in an `IndexOutOfBoundsException`, exit 255, without an output
+  file in 0.5.0 to 0.8.4 and after writing the header from 0.8.5; 0.4.0 wrote the header only
+  and exited 0. It now stops while parsing, before reading the
+  data, prints `the PAA minimum 30 exceeds the largest window size 20, so the grid samples no
+  point: "10 20 10 30 40 10 2 5 1"`, exits 255 and writes no output. The largest window size
+  is the last one the grid visits, its maximum included.
+- **CLI `-b` windows longer than the series or the subsample:** since the CLI was added,
+  `RulePrunerPrinter` sampled every grid window, even one longer than the series or than the
+  points `--subsample` keeps. With `-b "500 600 100 4 5 1 3 4 1" --subsample 0.1` on ecg0606
+  (230 points), 0.4.0 and 0.9.0 wrote a row for window 500 and exited 0 (0.9.0's row has an
+  approximation distance of NaN and coverage 0). 0.9.1, which pins jmotif-sax 1.0.8 and its
+  window-length check, and every later release ended in a `SAXException` stack trace, exit
+  255; up to 2.0.1 the output file was left empty, and from 2.0.2 it holds the header. Once
+  the data is read, before any work, the CLI now checks the
+  largest window the grid visits against the sample, the whole series without
+  `--subsample`, and stops with GrammarViz's message (`GrammarVizAnomaly`'s RRASAMPLED and
+  EXPERIMENT): `the grid visits window sizes up to 2400, which exceeds the series length
+  2299`, or `the grid visits window sizes up to 600, which exceeds the 575 points
+  --subsample 0.25 keeps of 2299` (`1 point` for one). It exits 255 and writes no output; the
+  parameter summary still comes first on stderr. A window as long as the sample is accepted.
+  An empty data file now stops at the same point with `the series is empty`, exit 255 and no
+  output, with or without `--subsample`. Before, 0.9.1 and later releases ended in the same
+  `SAXException` stack trace, and 0.4.0 and 0.8.5 to 0.9.0 sampled the empty series and
+  exited 0.
+- **CLI `-d` and `-o` are required:** in every release with these CLIs (`RulePrunerPrinter`
+  from 0.4.0, `TS2Grammar` from 0.8.3), a command line without `-d` ended in a
+  `NullPointerException` stack trace (`RulePrunerPrinter` exit 255, `TS2Grammar` 1), and so
+  did `TS2Grammar` without `-o`, after reading the data and inferring the grammar.
+  `RulePrunerPrinter` without `-o` ended the same way in 0.4.0 and from 0.8.5. In 0.5.0 to
+  0.8.4 it wrote no output file at all: 0ef2222 (first in 0.5.0) commented the writer out and
+  ed22e3f (first in 0.8.5) restored it. Without `-o`, 0.5.0 and 0.8.0 to 0.8.3 sampled the
+  grid, printed the best parameters and exited 0; 0.6.0, 0.7.0 and 0.8.4 failed on the grids
+  tried, with or without `-o`, for other reasons. Both options are now
+  `required = true`, so the CLIs stop while parsing and print JCommander's line, such as
+  `The following option is required: [--data_out | -o]` or `The following options are
+  required: [--data | -d], [--out | -o]`, with exit 1 (`TS2Grammar`) or 255
+  (`RulePrunerPrinter`). `--help` works without them; its usage text marks them with `*`.
+- **CLI arguments that start with @:** JCommander reads an argument that starts with `@` as
+  a file of further arguments, and both CLIs left that on in every release: `-d @ecg.txt`
+  looked for a file `ecg.txt` and ended in `ParameterException: Could not read file ecg.txt`
+  with a stack trace (0.4.0, 0.8.3 and 2.1.1; exit 255 and 1). Both CLIs now build their
+  parser with `expandAtSign(false)`, so such an argument is taken as it is: `-d @ecg.txt`
+  reads the file `@ecg.txt`. A command line that kept its arguments in an @ file must now
+  give them directly.
+- **CLI `--threshold` must be finite:** since the option was added (`RulePrunerPrinter` 0.4.0,
+  `TS2Grammar` 0.8.3), both CLIs accepted `--threshold Infinity`. Every window's standard
+  deviation is then below the threshold, so every window normalizes to zeros and every SAX
+  word is the same: on ecg0606 at the `TS2Grammar` defaults (window 30, PAA 6, alphabet 4),
+  2.1.1 wrote a grammar of `cccccc` words (0.8.3 of `aaaaaa` words), with exit 0. Both CLIs now
+  reject it while parsing with the message and exit code they give 0:
+  `normalization threshold must be finite and > 0, got Infinity`, exit 1 (`TS2Grammar`) or 255
+  (`RulePrunerPrinter`). `-Infinity` was already rejected. The message for every rejected
+  value (0, negative, NaN, +Infinity) now says "finite and > 0", as in jmotif-R; no release
+  printed the earlier text, `must be > 0`, which came with the check above and is not in the
+  2.1.1 jar. The library methods that take a
+  threshold pass it to jmotif-sax unchecked, as before.
 - **CLI tests left a child JVM running:** when the test's own timeout interrupted `waitFor`,
   `TestCliOptionsExit` and `TestCliThresholdExit` returned without stopping the child, which
   could keep running after the build. They now destroy it then, and when `waitFor` times out.

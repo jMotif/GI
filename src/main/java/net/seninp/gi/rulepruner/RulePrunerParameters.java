@@ -26,12 +26,12 @@ public class RulePrunerParameters {
 
   // dataset
   //
-  @Parameter(names = { "--data", "-d" }, description = "The input file name")
+  @Parameter(names = { "--data", "-d" }, description = "The input file name", required = true)
   public static String IN_FILE;
 
   // output
   //
-  @Parameter(names = { "--out", "-o" }, description = "The output file name")
+  @Parameter(names = { "--out", "-o" }, description = "The output file name", required = true)
   public static String OUT_FILE;
 
   // discretization parameters
@@ -39,7 +39,7 @@ public class RulePrunerParameters {
   @Parameter(names = "--strategy", description = "SAX numerosity reduction strategy")
   public static NumerosityReductionStrategy SAX_NR_STRATEGY = NumerosityReductionStrategy.EXACT;
 
-  @Parameter(names = "--threshold", description = "SAX normalization threshold, > 0",
+  @Parameter(names = "--threshold", description = "SAX normalization threshold, finite and > 0",
       validateValueWith = NormalizationThresholdValidator.class)
   public static double SAX_NORM_THRESHOLD = 0.01;
 

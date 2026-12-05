@@ -52,7 +52,8 @@ public class RulePrunerPrinter {
     try {
 
       RulePrunerParameters params = new RulePrunerParameters();
-      JCommander jct = new JCommander(params);
+      // an argument that starts with @ is taken literally, not as a file of arguments
+      JCommander jct = JCommander.newBuilder().addObject(params).expandAtSign(false).build();
 
       if (0 == args.length) {
         jct.usage();
@@ -93,21 +94,23 @@ public class RulePrunerPrinter {
         // read the data in
         String dataFName = RulePrunerParameters.IN_FILE;
         double[] ts = TSProcessor.readFileColumn(dataFName, 0, 0);
+
+        // parse the boundaries params, checked while parsing, and check them against the series
+        int[] boundaries = GridBoundariesValidator.toBoundaries(RulePrunerParameters.GRID_BOUNDARIES);
+        try {
+          GridBoundariesValidator.checkGridFitsSeries(boundaries, ts.length,
+              RulePrunerParameters.SUBSAMPLING_FRACTION);
+        }
+        catch (IllegalArgumentException e) {
+          throw new ParameterException(e.getMessage());
+        }
         if (!(Double.isNaN(RulePrunerParameters.SUBSAMPLING_FRACTION))) {
-          int keep = (int) Math
-              .round((double) ts.length * RulePrunerParameters.SUBSAMPLING_FRACTION);
-          if (keep == 0) {
-            throw new ParameterException("--subsample " + RulePrunerParameters.SUBSAMPLING_FRACTION
-                + " keeps 0 of the " + ts.length + " points");
-          }
-          ts = Arrays.copyOfRange(ts, 0, keep);
+          ts = Arrays.copyOfRange(ts, 0, GridBoundariesValidator.sampleLength(ts.length,
+              RulePrunerParameters.SUBSAMPLING_FRACTION));
         }
 
         // printer out the params before starting
         System.err.println("  working with series of " + ts.length + " points ... " + CR);
-
-        // parse the boundaries params
-        int[] boundaries = GridBoundariesValidator.toBoundaries(RulePrunerParameters.GRID_BOUNDARIES);
 
         // create the output file
         try (BufferedWriter bw = new BufferedWriter(
@@ -119,19 +122,20 @@ public class RulePrunerPrinter {
           // we need to use this in the loop
           RulePruner rp = new RulePruner(ts);
 
-          // iterate over the grid evaluating the grammar
+          // iterate over the grid evaluating the grammar; the maxima are inclusive, and the loop
+          // variables are long so that a maximum near Integer.MAX_VALUE cannot overflow them
           //
-          for (int WINDOW_SIZE = boundaries[0]; WINDOW_SIZE < boundaries[1]; WINDOW_SIZE += boundaries[2]) {
-            for (int PAA_SIZE = boundaries[3]; PAA_SIZE < boundaries[4]; PAA_SIZE += boundaries[5]) {
+          for (long WINDOW_SIZE = boundaries[0]; WINDOW_SIZE <= boundaries[1]; WINDOW_SIZE += boundaries[2]) {
+            for (long PAA_SIZE = boundaries[3]; PAA_SIZE <= boundaries[4]; PAA_SIZE += boundaries[5]) {
 
               // check for invalid cases
               if (PAA_SIZE > WINDOW_SIZE) {
                 continue;
               }
 
-              for (int ALPHABET_SIZE = boundaries[6]; ALPHABET_SIZE < boundaries[7]; ALPHABET_SIZE += boundaries[8]) {
+              for (long ALPHABET_SIZE = boundaries[6]; ALPHABET_SIZE <= boundaries[7]; ALPHABET_SIZE += boundaries[8]) {
 
-                SampledPoint p = rp.sample(WINDOW_SIZE, PAA_SIZE, ALPHABET_SIZE,
+                SampledPoint p = rp.sample((int) WINDOW_SIZE, (int) PAA_SIZE, (int) ALPHABET_SIZE,
                     RulePrunerParameters.GI_ALGORITHM_IMPLEMENTATION,
                     RulePrunerParameters.SAX_NR_STRATEGY, RulePrunerParameters.SAX_NORM_THRESHOLD);
 

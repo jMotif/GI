@@ -11,21 +11,36 @@ import com.beust.jcommander.ParameterException;
 import net.seninp.gi.rulepruner.RulePrunerParameters;
 
 /**
- * The CLIs reject an argument they do not know while parsing, read --help, and RulePrunerPrinter
- * checks -b and --subsample while parsing. Before, JCommander put unknown arguments into an
- * unused list and the CLIs ran on their defaults.
+ * The CLIs reject an argument they do not know while parsing, read --help, require -d and -o, and
+ * RulePrunerPrinter checks -b and --subsample while parsing. Before, JCommander put unknown
+ * arguments into an unused list and the CLIs ran on their defaults.
  */
 public class TestOptionParameters {
 
   private static final String GRID = "10 100 10 10 50 10 2 12 2";
 
+  /** -d and -o, which both CLIs require. */
+  private static final String[] REQUIRED = { "-d", "in.txt", "-o", "out.txt" };
+
   @After
   public void restoreDefaults() {
     // the parameter fields are static; later tests expect the defaults
     TS2GrammarParameters.SAX_NORM_THRESHOLD = 0.01;
+    TS2GrammarParameters.IN_FILE = null;
+    TS2GrammarParameters.OUT_FILE = null;
     RulePrunerParameters.SAX_NORM_THRESHOLD = 0.01;
+    RulePrunerParameters.IN_FILE = null;
+    RulePrunerParameters.OUT_FILE = null;
     RulePrunerParameters.GRID_BOUNDARIES = GRID;
     RulePrunerParameters.SUBSAMPLING_FRACTION = Double.NaN;
+  }
+
+  /** Parses -d, -o and the given arguments, as the CLIs do. */
+  static void parse(Object params, String... args) {
+    String[] all = new String[REQUIRED.length + args.length];
+    System.arraycopy(REQUIRED, 0, all, 0, REQUIRED.length);
+    System.arraycopy(args, 0, all, REQUIRED.length, args.length);
+    new JCommander(params).parse(all);
   }
 
   private static void assertRejected(Object params, String message, String... args) {
@@ -55,8 +70,32 @@ public class TestOptionParameters {
     new JCommander(rpp).parse("-h");
     assertTrue(rpp.help);
     RulePrunerParameters none = new RulePrunerParameters();
-    new JCommander(none).parse("--threshold", "0.05");
+    parse(none, "--threshold", "0.05");
     assertFalse(none.help);
+  }
+
+  /**
+   * -d and -o are required, so a command line without them stops while parsing; before, the CLIs
+   * ran and ended in a NullPointerException. --help still parses without them.
+   */
+  @Test
+  public void inputAndOutputAreRequired() {
+    assertRejected(new TS2GrammarParameters(),
+        "The following option is required: [--data_out | -o]", "-d", "in.txt");
+    assertRejected(new TS2GrammarParameters(),
+        "The following option is required: [--data_in | -d]", "-o", "out.txt");
+    assertRejected(new RulePrunerParameters(), "The following option is required: [--out | -o]",
+        "-d", "in.txt");
+    assertRejected(new RulePrunerParameters(), "The following option is required: [--data | -d]",
+        "-o", "out.txt", "-b", GRID);
+    assertRejected(new RulePrunerParameters(),
+        "The following options are required: [--data | -d], [--out | -o]", "--threshold", "0.05");
+    parse(new TS2GrammarParameters());
+    assertEquals("in.txt", TS2GrammarParameters.IN_FILE);
+    assertEquals("out.txt", TS2GrammarParameters.OUT_FILE);
+    parse(new RulePrunerParameters());
+    assertEquals("in.txt", RulePrunerParameters.IN_FILE);
+    assertEquals("out.txt", RulePrunerParameters.OUT_FILE);
   }
 
   @Test
@@ -79,18 +118,15 @@ public class TestOptionParameters {
             + " the range NormalAlphabet supports: \"10 100 10 10 50 10 1 12 2\"" },
         { "10 100 10 10 50 10 2 30 9", "the grid visits alphabet sizes 2..29, outside 2..20,"
             + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 30 9\"" },
-        { "10 100 10 10 50 10 2 22 1", "the grid visits alphabet sizes 2..21, outside 2..20,"
+        // the maxima are inclusive: 2 to 21 visits 21
+        { "10 100 10 10 50 10 2 21 1", "the grid visits alphabet sizes 2..21, outside 2..20,"
+            + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 21 1\"" },
+        { "10 100 10 10 50 10 2 22 1", "the grid visits alphabet sizes 2..22, outside 2..20,"
             + " the range NormalAlphabet supports: \"10 100 10 10 50 10 2 22 1\"" },
-        // the maxima are exclusive: a minimum equal to its maximum visits no point
-        { "100 100 10 4 5 1 4 5 1", "the window minimum 100 equals its maximum, which is"
-            + " exclusive, so the grid is empty: \"100 100 10 4 5 1 4 5 1\"" },
-        { "100 130 10 4 4 1 4 5 1", "the PAA minimum 4 equals its maximum, which is exclusive,"
-            + " so the grid is empty: \"100 130 10 4 4 1 4 5 1\"" },
-        { "100 130 10 4 5 1 4 4 1", "the alphabet minimum 4 equals its maximum, which is"
-            + " exclusive, so the grid is empty: \"100 130 10 4 5 1 4 4 1\"" },
-        { "100 130 10 4 5 1 25 25 1", "the alphabet minimum 25 equals its maximum, which is"
-            + " exclusive, so the grid is empty: \"100 130 10 4 5 1 25 25 1\"" },
-        { "100 130 10 4 5 1 25 26 1", "the grid visits alphabet sizes 25..25, outside 2..20,"
+        // a minimum equal to its maximum visits that one value
+        { "100 130 10 4 5 1 25 25 1", "the grid visits alphabet sizes 25..25, outside 2..20,"
+            + " the range NormalAlphabet supports: \"100 130 10 4 5 1 25 25 1\"" },
+        { "100 130 10 4 5 1 25 26 1", "the grid visits alphabet sizes 25..26, outside 2..20,"
             + " the range NormalAlphabet supports: \"100 130 10 4 5 1 25 26 1\"" },
         { "100 130 10 0 5 1 4 5 1",
             "the PAA minimum must be at least 1, got 0: \"100 130 10 0 5 1 4 5 1\"" },
@@ -100,8 +136,19 @@ public class TestOptionParameters {
             "the window minimum must be at least 2, got 1: \"1 130 10 1 5 1 4 5 1\"" },
         { "-10 130 10 4 5 1 4 5 1",
             "the window minimum must be at least 2, got -10: \"-10 130 10 4 5 1 4 5 1\"" },
-        { "100 130 10 4 5 1 -3 5 1", "the grid visits alphabet sizes -3..4, outside 2..20,"
-            + " the range NormalAlphabet supports: \"100 130 10 4 5 1 -3 5 1\"" } };
+        { "100 130 10 4 5 1 -3 5 1", "the grid visits alphabet sizes -3..5, outside 2..20,"
+            + " the range NormalAlphabet supports: \"100 130 10 4 5 1 -3 5 1\"" },
+        // every PAA size exceeds every window size, so the grid would skip every point
+        { "10 20 10 30 40 10 2 5 1", "the PAA minimum 30 exceeds the largest window size 20,"
+            + " so the grid samples no point: \"10 20 10 30 40 10 2 5 1\"" },
+        // windows 10 and 20; 25 is not visited
+        { "10 25 10 21 40 1 2 5 1", "the PAA minimum 21 exceeds the largest window size 20,"
+            + " so the grid samples no point: \"10 25 10 21 40 1 2 5 1\"" },
+        { "2300 2310 10 2400 2410 10 3 5 1", "the PAA minimum 2400 exceeds the largest window"
+            + " size 2310, so the grid samples no point: \"2300 2310 10 2400 2410 10 3 5 1\"" },
+        // a fault found earlier wins: here the alphabet range
+        { "10 20 10 30 40 10 2 22 1", "the grid visits alphabet sizes 2..22, outside 2..20,"
+            + " the range NormalAlphabet supports: \"10 20 10 30 40 10 2 22 1\"" } };
     for (String[] c : cases) {
       assertRejected(new RulePrunerParameters(), c[1], "-b", c[0]);
       assertEquals(GRID, RulePrunerParameters.GRID_BOUNDARIES);
@@ -117,8 +164,16 @@ public class TestOptionParameters {
         // the largest alphabet, 20
         "10 100 10 10 50 10 2 21 2",
         // the smallest grid: window 2, PAA 1 and alphabet 2 only
-        "2 3 1 1 2 1 2 3 1" }) {
-      new JCommander(new RulePrunerParameters()).parse("-b", grid);
+        "2 3 1 1 2 1 2 3 1",
+        // the maxima are inclusive: one value per axis, window 100, PAA 4 and alphabet 4
+        "100 100 10 4 4 1 4 4 1",
+        // window 2 and PAA 1 to 2: PAA 2 equals the window
+        "2 2 1 1 2 1 2 2 1",
+        // the largest alphabet, 20, as a maximum
+        "10 100 10 10 50 10 2 20 1",
+        // window 20 is visited, so PAA 20 can be sampled
+        "10 20 10 20 40 1 2 5 1" }) {
+      parse(new RulePrunerParameters(), "-b", grid);
       assertEquals(grid, RulePrunerParameters.GRID_BOUNDARIES);
     }
   }
@@ -132,7 +187,7 @@ public class TestOptionParameters {
       assertTrue(Double.isNaN(RulePrunerParameters.SUBSAMPLING_FRACTION));
     }
     for (String f : new String[] { "0.5", "1", "1e-9" }) {
-      new JCommander(new RulePrunerParameters()).parse("--subsample", f);
+      parse(new RulePrunerParameters(), "--subsample", f);
       assertEquals(Double.parseDouble(f), RulePrunerParameters.SUBSAMPLING_FRACTION, 0.0);
     }
   }

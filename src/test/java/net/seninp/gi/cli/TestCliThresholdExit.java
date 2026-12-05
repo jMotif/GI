@@ -20,7 +20,7 @@ import net.seninp.gi.rulepruner.RulePrunerPrinter;
  */
 public class TestCliThresholdExit {
 
-  private static final String MESSAGE = "normalization threshold must be > 0, got 0.0";
+  private static final String MESSAGE = "normalization threshold must be finite and > 0, got 0.0";
 
   /** The child's exit code and stderr lines. */
   private static final class Result {
@@ -66,7 +66,11 @@ public class TestCliThresholdExit {
   }
 
   private static void assertMessageOnly(Result r) {
-    assertEquals(String.join("\n", r.stderr), Arrays.asList(MESSAGE), r.stderr);
+    assertMessageOnly(r, MESSAGE);
+  }
+
+  private static void assertMessageOnly(Result r, String message) {
+    assertEquals(String.join("\n", r.stderr), Arrays.asList(message), r.stderr);
   }
 
   @Test(timeout = 120000)
@@ -74,6 +78,18 @@ public class TestCliThresholdExit {
     Result r = run(TS2Grammar.class, "--threshold", "0");
     assertMessageOnly(r);
     assertEquals(1, r.exitCode);
+  }
+
+  /** +Infinity gets the same message and exit code as 0; before, both CLIs accepted it. */
+  @Test(timeout = 120000)
+  public void infinityGetsTheSameMessageAndExitCode() throws Exception {
+    String message = "normalization threshold must be finite and > 0, got Infinity";
+    Result r = run(TS2Grammar.class, "--threshold", "Infinity");
+    assertMessageOnly(r, message);
+    assertEquals(1, r.exitCode);
+    r = run(RulePrunerPrinter.class, "--threshold", "Infinity");
+    assertMessageOnly(r, message);
+    assertEquals(255, r.exitCode & 0xFF);
   }
 
   @Test(timeout = 120000)
