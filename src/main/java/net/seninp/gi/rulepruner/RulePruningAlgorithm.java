@@ -24,15 +24,18 @@ import java.util.TreeSet;
  *
  * <ol>
  * <li>Greedy cover: repeatedly take the rule with the best cover delta (newly covered points
- * weighted by encoding size) while some rule covers a point not yet covered; after each step drop
- * chosen rules the others cover completely, checking them in ascending rule number.</li>
+ * weighted by encoding size), ties to the lowest rule number, while some rule covers a point not
+ * yet covered; after each step drop chosen rules the others cover completely, checking them in
+ * ascending rule number.</li>
  * <li>Swap step: take the unchosen rules in ascending rule number. If adding one lets two or more
- * chosen rules go without losing coverage, add it and drop them; repeat until no swap applies.
- * Chosen rules are dropped in ascending order of the points they cover (the sum of their interval
- * lengths), ties by rule number, re-checking coverage after each drop.</li>
+ * chosen rules go without losing coverage, add it and drop them, then go on with the next rule.
+ * Repeat such passes until one makes no swap. Chosen rules are dropped in ascending order of the
+ * points they cover (the sum of their interval lengths), ties to the lower rule number,
+ * re-checking coverage after each drop.</li>
  * </ol>
- * Every order is explicit (the chosen rules are kept in a TreeSet), so the result does not depend
- * on hash iteration order.
+ * Every order above is by rule number or point count: the chosen rules are kept in a TreeSet and
+ * GrammarRules iterates in rule number order, so the result does not depend on hash iteration
+ * order.
  */
 public class RulePruningAlgorithm {
 
@@ -92,6 +95,7 @@ public class RulePruningAlgorithm {
       int id = rule.getRuleNumber();
       if (!usedRules.contains(id) && !removedRules.contains(id)) {
         double delta = this.getCoverDelta(rule);
+        // grammarRules iterates in rule number order, so on a tie the lowest number stays
         if (delta > bestDelta) {
           bestDelta = delta;
           bestRule = rule;

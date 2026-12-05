@@ -77,12 +77,14 @@ on them, such as pruned rule sets.
   the best remaining rule even when it covered no new point. On a series the rules do not cover
   completely, it therefore ran once per rule, and a zero-gain rule that covered several chosen
   rules swapped them out, in hash order. On fully covered series the loop stopped early and no
-  swap happened. Pruning now stops when no rule covers a new point, and checks the chosen rules
-  for redundancy in ascending rule number, not in hash order. It then runs an explicit swap
-  step: unchosen rules in ascending rule number; a rule is swapped in when two or more chosen
-  rules can go without losing coverage, those dropped in ascending order of the points they
-  cover, ties by rule number; repeated until no swap applies. The class Javadoc states the
-  objective: the coverage of the greedy cover, with as few rules as this heuristic finds.
+  swap happened. Pruning now stops when no rule covers a new point; ties in the cover delta go
+  to the lowest rule number, as before. It checks the chosen rules for redundancy in ascending
+  rule number, not in hash order. It then runs an explicit swap step: unchosen rules in
+  ascending rule number; a rule is swapped in when two or more chosen rules can go without
+  losing coverage, those dropped in ascending order of the points they cover, ties to the lower
+  rule number; after a swap the pass goes on with the next rule, and passes repeat until one
+  makes no swap. The class Javadoc states the objective: the coverage of the greedy cover, with
+  as few rules as this heuristic finds.
   **Results change, on fully covered series too.** On 56 grammars of this release (ecg0606,
   TEK14, nprs43 and ten random walks; Sequitur and RePair; EXACT and NONE), compared with the
   2.1.1 loop on the same grammars, the pruned sets cover the same points in all 56. They hold

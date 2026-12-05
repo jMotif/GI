@@ -230,6 +230,50 @@ public class TestRulePruningSwap {
   }
 
   /**
+   * R1 [0, 4) and R2 [2, 6) tie at delta 1. The lower number wins: greedy selection takes R1, then
+   * R3 [4, 6), and R4 [0, 2) adds nothing ([0, 1, 3]). Taking R2 first would lead to R4 and
+   * [0, 2, 4]. No swap applies to either.
+   */
+  @Test
+  public void testGreedyTieGoesToLowestRuleNumber() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a b", 0, 4), rule(2, "c d", 2, 6),
+          rule(3, "e f", 4, 6), rule(4, "g h", 0, 2));
+      assertEquals("[0, 1, 3]", prunedIds(6, rules));
+    }
+  }
+
+  /**
+   * Greedy selection takes R3 [5, 9), R1 [0, 3) and R2 [2, 5). Swapping in R4 ([0, 2) and [3, 9))
+   * makes each of them redundant, but not both R1 and R2, which alone cover point 2. R1 and R2
+   * cover 3 points each, so the lower number goes first: R1 and R3 are dropped and [0, 2, 4]
+   * remains. With the tie sent to the higher number, R2 would go and [0, 1, 4] would remain.
+   */
+  @Test
+  public void testSwapDropTieGoesToLowerRuleNumber() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a b", 0, 3), rule(2, "c d e", 2, 5),
+          rule(3, "e f", 5, 9), rule(4, LONG, new int[] { 0, 2, 3, 9 }));
+      assertEquals("[0, 2, 4]", prunedIds(9, rules));
+    }
+  }
+
+  /**
+   * The grammar of testSwapRepeatsUntilNoSwapApplies plus R7 [4, 16). After R6 replaces R2 and R3,
+   * the pass goes on to R7, which replaces R1 and R6: [0, 4, 7]. R5 can then drop only R7, so it
+   * stays out. A pass that restarted after each swap would try R5 first and end with [0, 4, 5].
+   */
+  @Test
+  public void testSwapPassContinuesAfterSwap() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a b", new int[] { 0, 1, 4, 8 }),
+          rule(2, "c d", new int[] { 1, 2, 8, 12 }), rule(3, "e f", new int[] { 2, 3, 12, 16 }),
+          rule(4, "g h", 0, 4), rule(5, LONG, 3, 16), rule(6, LONG, 8, 16), rule(7, LONG, 4, 16));
+      assertEquals("[0, 4, 7]", prunedIds(16, rules));
+    }
+  }
+
+  /**
    * Pruning keeps every point the grammar covers: on seeded random walks, with both algorithms and
    * all three numerosity reductions, the pruned rules cover exactly the points all rules cover.
    */
