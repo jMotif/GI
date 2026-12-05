@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import com.beust.jcommander.JCommander;
+import com.beust.jcommander.ParameterException;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.util.StackTrace;
 
@@ -138,6 +139,11 @@ public class RulePrunerPrinter {
         }
 
       }
+    }
+    catch (ParameterException e) {
+      // a bad argument such as --threshold 0: print the reason, not a stack trace
+      System.err.println(e.getMessage());
+      System.exit(-1);
     }
     catch (Exception e) {
       System.err.println("error occured while parsing parameters " + Arrays.toString(args) + CR
