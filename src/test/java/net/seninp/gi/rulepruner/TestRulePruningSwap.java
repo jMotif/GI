@@ -291,6 +291,23 @@ public class TestRulePruningSwap {
   }
 
   /**
+   * Greedy selection takes R1 [1, 3) (delta 2/2, tied with R2 and R4, lowest number), then R2
+   * [2, 4) ((1/2)/2, tied with R4 and above R3's 3/13), then R4 [0, 2) ((1/2)/2), which leaves R1
+   * covered by R2 and R4, so R1 is dropped. R3 ([0, 1), [3, 5)) then covers point 4: {2, 3, 4}.
+   * The swap step tries R1 again, which frees R2 and R4: [0, 1, 3]. A swap step that skips rules
+   * the greedy step dropped never tries R1 and keeps [0, 2, 3, 4]. R3's string has 11 characters;
+   * with 9 or fewer its delta, 3/11 or more, beats R2's and the greedy order changes.
+   */
+  @Test
+  public void testSwapRetriesRuleDroppedByGreedyStep() {
+    for (boolean reversed : new boolean[] { false, true }) {
+      GrammarRules rules = grammar(reversed, rule(1, "a", 1, 3), rule(2, "b", 2, 4),
+          rule(3, "c d e f g h", new int[] { 0, 1, 3, 5 }), rule(4, "d", 0, 2));
+      assertEquals("[0, 1, 3]", prunedIds(5, rules));
+    }
+  }
+
+  /**
    * Greedy selection takes R2 ([2, 4), [3, 4)), R1 [0, 1) and R4 [1, 3). Swapping in R3 ([0, 2),
    * [3, 4)) makes each of them redundant, but not both R2 and R4, which alone cover point 2. R2's
    * intervals share point 3, so by the sum of interval lengths R2 covers 3 points and goes last,

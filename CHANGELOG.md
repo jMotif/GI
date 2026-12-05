@@ -105,9 +105,12 @@ on them, such as pruned rule sets.
   so `a a a` gives R0 `R1 a` with R1 at 0. saxpy and jmotif-R did the opposite and now follow
   Java. `TestRePairOrder` pins it.
 - **Rule pruning (GI-6 follow-up):** tests and Javadoc only, no result changes. Rules dropped
-  earlier stay swap candidates; greedy ties are ties of the computed double; the swap drops
-  rules by the sum of their interval lengths. Two `TestRulePruningSwap` tests pin the first and
-  the last.
+  earlier, by the greedy step or by a swap, stay swap candidates; greedy ties are ties of the
+  computed double; the swap drops rules in ascending order of the sum of their interval
+  lengths. Three `TestRulePruningSwap` tests pin the first (one for each way a rule is dropped)
+  and the last. The class Javadoc states the cover delta: with n new and o already covered
+  points, both counted per interval, and L the expanded rule string's length plus the number
+  of intervals, the delta is n/L with no overlap and (n/(n+o))/L with one.
 
 ### Fixed
 - **Dead check in `RulePruningAlgorithm.removeOverlappingRules` (#38):** since 0.8.3 the loop
@@ -156,17 +159,21 @@ on them, such as pruned rule sets.
   CLI in a child JVM and checks its stderr and exit code. The library methods that take a
   threshold (`SequiturFactory.series2SAXSequitur`, `RulePruner.sample`) pass it to jmotif-sax
   unchecked, as before. The check matches jmotif-sax's pending rule (jMotif/SAX#46).
-- **CLI unknown options, `-b`, `--subsample` and `--help`:** since the CLIs were added
-  (`RulePrunerPrinter` 0.4.0, `TS2Grammar` 0.8.3), JCommander put every argument they did not
-  recognise into an unused list, so `--bogus 5`, a stray word or `--threshold=0.5` (JCommander
-  reads only `--threshold 0.5`) was ignored and the CLI ran on its defaults with exit 0.
-  `--help` was ignored the same way, and the run then failed on the missing input file with a
-  `NullPointerException`. `RulePrunerPrinter` read `-b` only when it reached the grid: fewer
-  than 9 values or a non-integer ended in a stack trace (exit 255), 10 or more values ran on the
-  first 9, a step of 0 never ended, and a minimum above its maximum or an alphabet size outside
-  2..20 wrote part of the output file before the stack trace. `--subsample 2` ran on the
-  series padded with zeros (exit 0), and `--subsample` 0 or below ended in a stack trace. Both
-  CLIs now stop while parsing the arguments and print one line without a stack trace, such as
+- **CLI unknown options, `-b`, `--subsample` and `--help`:** JCommander put every argument the
+  CLIs did not recognise into an unused list, and the CLI ran on its defaults with exit 0. A
+  stray word has been ignored since the CLIs were added (`RulePrunerPrinter` 0.4.0,
+  `TS2Grammar` 0.8.3). An unknown option such as `--bogus 5` or `--threshold=0.5` (JCommander
+  reads only `--threshold 0.5`), and `--help`, have been ignored since 1.1.0, which moved from
+  JCommander 1.58 to 1.78; JCommander 1.48 (up to 1.0.0) and 1.58 (1.0.1) rejected them with
+  `ParameterException: Unknown option` and a stack trace (`TS2Grammar` exit 1,
+  `RulePrunerPrinter` 255). An ignored `--help` let a command line with `-d` and `-o` run;
+  without one of them the run failed with a `NullPointerException`. `RulePrunerPrinter` read
+  `-b` only when it reached the grid: fewer than 9 values or a non-integer ended in a stack
+  trace (exit 255), 10 or more values ran on the first 9, a step of 0 never ended, and a
+  minimum above its maximum or an alphabet size outside 2..20 wrote part of the output file
+  before the stack trace. `--subsample 2` ran on the series padded with zeros (exit 0), and
+  `--subsample` 0 or below ended in a stack trace. Both CLIs now stop while parsing the
+  arguments and print one line without a stack trace, such as
   `unknown option: --bogus`, `unexpected argument: stray`,
   `the window step must be positive, got 0: "10 100 0 10 50 10 2 12 2"` or
   `--subsample must be a fraction in (0, 1], got 2.0`, and exit with the codes of their other

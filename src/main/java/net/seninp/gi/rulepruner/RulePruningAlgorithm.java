@@ -23,20 +23,23 @@ import java.util.TreeSet;
  * selection followed by the swap step (step 2) finds. It is a heuristic, not a minimum cover.
  *
  * <ol>
- * <li>Greedy cover: repeatedly take the rule with the best cover delta (newly covered points
- * weighted by encoding size), ties in the computed delta to the lowest rule number, while some
- * rule covers a point not yet covered; after each step drop chosen rules the others cover
- * completely, checking them in ascending rule number. The delta is a double, so two deltas equal
- * as fractions can round differently and then do not tie: (3/5)/24 = 0.024999999999999998 is
- * less than (4/8)/20 = 0.025.</li>
- * <li>Swap step: take the unchosen rules in ascending rule number, including rules dropped
- * earlier. Whether a rule is chosen is checked when the pass reaches it, so a rule that a swap
- * drops is tried again later in the same pass if its number is higher. If adding one lets
- * two or more chosen rules go without losing coverage, add it and drop them, then go on with the
- * next rule. Repeat such passes until one makes no swap. Chosen rules are dropped in ascending
- * order of the points they cover (the sum of their interval lengths, so a point two intervals of
- * a rule share counts twice), ties to the lower rule number, re-checking coverage after each
- * drop.</li>
+ * <li>Greedy cover: repeatedly take the rule with the best cover delta, ties in the computed delta
+ * to the lowest rule number, while some rule covers a point not yet covered; after each step drop
+ * chosen rules the others cover completely, checking them in ascending rule number. The delta
+ * (see {@link #getCoverDelta}) is n/L if o = 0 and (n/(n+o))/L otherwise, where n and o are the
+ * rule's points not yet covered and already covered, both counted per interval (a point two of
+ * its intervals share counts twice), and L, the encoding size, is the length of the expanded
+ * rule string in characters plus the number of intervals. The delta is a double, so two deltas
+ * equal as fractions can round differently and then do not tie: (3/5)/24 =
+ * 0.024999999999999998 is less than (4/8)/20 = 0.025.</li>
+ * <li>Swap step: take the unchosen rules in ascending rule number, including rules the greedy
+ * step or an earlier swap dropped. Whether a rule is chosen is checked when the pass reaches it,
+ * so a rule that a swap drops is tried again later in the same pass if its number is higher. If
+ * adding one lets two or more chosen rules go without losing coverage, add it and drop them, then
+ * go on with the next rule. Repeat such passes until one makes no swap. Chosen rules are dropped
+ * in ascending order of the points they cover (the sum of their interval lengths, so a point two
+ * intervals of a rule share counts twice), ties to the lower rule number, re-checking coverage
+ * after each drop.</li>
  * </ol>
  * Every order above is by rule number or point count: the chosen rules are kept in a TreeSet and
  * GrammarRules iterates in rule number order, so the result does not depend on hash iteration
@@ -113,20 +116,23 @@ public class RulePruningAlgorithm {
   }
 
   /**
-   * Computes the delta value for the suggested rule candidate.
+   * Computes the cover delta of a rule candidate. With n the rule's points not yet covered and o
+   * those already covered, both counted per interval (a point two of its intervals share counts
+   * twice), and L the encoding size, the length of the expanded rule string in characters plus
+   * the number of intervals, the delta is 0 if n = 0, n/L if o = 0, and (n/(n+o))/L otherwise.
    *
    * @param rule the grammatical rule candidate.
    * @return the delta value.
    */
   public double getCoverDelta(GrammarRuleRecord rule) {
 
-    // counts which uncovered points shall be covered
+    // counts which uncovered points shall be covered (n)
     int new_cover = 0;
 
-    // counts overlaps with previously covered ranges
+    // counts overlaps with previously covered ranges (o)
     int overlapping_cover = 0;
 
-    // perform the sum computation
+    // n and o per interval: a point two intervals of the rule share is counted twice
     for (RuleInterval i : rule.getRuleIntervals()) {
       int start = i.getStart();
       int end = i.getEnd();
@@ -145,14 +151,14 @@ public class RulePruningAlgorithm {
       return 0.0;
     }
 
-    // if zero overlap, return full weighted cover
+    // if zero overlap, return full weighted cover: n/L, L = string length plus interval count
     if (0 == overlapping_cover) {
       return (double) new_cover
               / (double) (rule.getExpandedRuleString().length() + rule.getRuleIntervals().size());
     }
 
-    // else divide newly covered points amount by the sum of the rule string length and occurrence
-    // (i.e. encoding size)
+    // else (n/(n+o))/L: the fraction of the rule's points that are new, divided by the encoding
+    // size L, the sum of the rule string length and the number of intervals
     return ((double) new_cover / (double) (new_cover + overlapping_cover))
             / (double) (rule.getExpandedRuleString().length() + rule.getRuleIntervals().size());
   }
