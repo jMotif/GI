@@ -127,38 +127,46 @@ public class TestRulePruningSwap {
   }
 
   /**
-   * ecg0606 (2,299 points), Sequitur, window 100, PAA 4, alphabet 4, EXACT, threshold 0.01: the
-   * rules cover the series completely. The 2.1.1 loop kept [0, 17, 43, 46, 50, 55, 58]; the swap
-   * step leaves four rules with the same coverage.
+   * ecg0606 (2,299 points), Sequitur, window 100, PAA 4, alphabet 4, threshold 0.01: with EXACT
+   * and with NONE the rules cover the series completely. With EXACT the swap step finds no swap,
+   * and the 2.1.1 loop keeps the same rules (before the #37 fix it kept [0, 17, 43, 46, 50, 55,
+   * 58]). With NONE the 2.1.1 loop keeps [0, 1, 46, 75, 178]; the swap step leaves three rules with
+   * the same coverage.
    */
   @Test
   public void testPinnedEcg0606() throws Exception {
     double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606.txt", 0, 0);
-    GrammarRules rules = SequiturFactory.series2SequiturRules(series, 100, 4, 4,
-        NumerosityReductionStrategy.EXACT, 0.01);
-    TreeSet<Integer> ids = new TreeSet<Integer>();
-    GrammarRules pruned = RulePrunerFactory.performPruning(series, rules);
-    for (GrammarRuleRecord r : pruned) {
-      ids.add(r.getRuleNumber());
+    NumerosityReductionStrategy[] strategies = { NumerosityReductionStrategy.EXACT,
+        NumerosityReductionStrategy.NONE };
+    String[] expected = { "[0, 1, 17, 43, 46]", "[0, 1, 78, 178]" };
+    for (int i = 0; i < strategies.length; i++) {
+      GrammarRules rules = SequiturFactory.series2SequiturRules(series, 100, 4, 4, strategies[i],
+          0.01);
+      TreeSet<Integer> ids = new TreeSet<Integer>();
+      GrammarRules pruned = RulePrunerFactory.performPruning(series, rules);
+      for (GrammarRuleRecord r : pruned) {
+        ids.add(r.getRuleNumber());
+      }
+      assertEquals(strategies[i].toString(), expected[i], ids.toString());
+      boolean[] cover = RulePrunerFactory.updateRanges(new boolean[series.length], pruned);
+      assertEquals(1.0, RulePrunerFactory.computeCover(cover), 0.0);
     }
-    assertEquals("[0, 1, 17, 43, 46]", ids.toString());
-    boolean[] cover = RulePrunerFactory.updateRanges(new boolean[series.length], pruned);
-    assertEquals(1.0, RulePrunerFactory.computeCover(cover), 0.0);
   }
 
   /**
    * GrammarViz's TestGrammarReductor golden (RulePruner.sample on ecg0606, Sequitur, window 100,
-   * PAA 5, alphabet 4, EXACT, 0.01): 70 rules, 8 after pruning (R0 included), full coverage. The
-   * swap step finds no swap there, so the golden holds.
+   * PAA 5, alphabet 4, EXACT, 0.01): 70 rules, 6 after pruning (R0 included), covering 2,296 of the
+   * 2,299 points as all rules do; points 0 to 2 belong to no rule since the #37 fix. The 2.1.1 loop
+   * keeps 7 (before #37: 8, full coverage); the swap step replaces R11 and R15 by R16.
    */
   @Test
-  public void testGrammarVizGoldenUnchanged() throws Exception {
+  public void testGrammarVizGoldenPinned() throws Exception {
     double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606.txt", 0, 0);
     SampledPoint p = new RulePruner(series).sample(100, 5, 4, GIAlgorithm.SEQUITUR,
         NumerosityReductionStrategy.EXACT, 0.01);
     assertEquals(70, p.getGrammarRules());
-    assertEquals(8, p.getPrunedRules());
-    assertEquals(1.0, p.getCoverage(), 0.0);
+    assertEquals(6, p.getPrunedRules());
+    assertEquals(2296.0 / 2299, p.getCoverage(), 0.0);
   }
 
   /**
