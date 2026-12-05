@@ -10,6 +10,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.beust.jcommander.JCommander;
+import com.beust.jcommander.ParameterException;
 import net.seninp.gi.GIAlgorithm;
 import net.seninp.gi.logic.GIUtils;
 import net.seninp.gi.logic.GrammarRuleRecord;
@@ -46,8 +47,15 @@ public class TS2Grammar {
       jct.usage();
       System.exit(10);
     }
-    
-    jct.parse(args);
+
+    try {
+      jct.parse(args);
+    }
+    catch (ParameterException e) {
+      // a bad argument such as --threshold 0: print the reason, not a stack trace
+      System.err.println(e.getMessage());
+      System.exit(1);
+    }
 
     // get params printed
     //
