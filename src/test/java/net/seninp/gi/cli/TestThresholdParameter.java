@@ -9,8 +9,8 @@ import com.beust.jcommander.ParameterException;
 import net.seninp.gi.rulepruner.RulePrunerParameters;
 
 /**
- * The CLIs' --threshold must be a number greater than 0: 0, negative values and NaN are rejected
- * while parsing, before jmotif-sax sees them.
+ * The CLIs' --threshold must be a finite number greater than 0: 0, negative values, NaN and
+ * +Infinity are rejected while parsing, before jmotif-sax sees them.
  */
 public class TestThresholdParameter {
 
@@ -20,15 +20,21 @@ public class TestThresholdParameter {
   public void restoreDefaults() {
     // the parameter fields are static; later tests expect the defaults
     TS2GrammarParameters.SAX_NORM_THRESHOLD = DEFAULT;
+    TS2GrammarParameters.IN_FILE = null;
+    TS2GrammarParameters.OUT_FILE = null;
     RulePrunerParameters.SAX_NORM_THRESHOLD = DEFAULT;
+    RulePrunerParameters.IN_FILE = null;
+    RulePrunerParameters.OUT_FILE = null;
   }
 
   private static void parseTS2Grammar(String threshold) {
-    new JCommander(new TS2GrammarParameters()).parse("--threshold", threshold);
+    new JCommander(new TS2GrammarParameters()).parse("-d", "in.txt", "-o", "out.txt",
+        "--threshold", threshold);
   }
 
   private static void parseRulePruner(String threshold) {
-    new JCommander(new RulePrunerParameters()).parse("--threshold", threshold);
+    new JCommander(new RulePrunerParameters()).parse("-d", "in.txt", "-o", "out.txt",
+        "--threshold", threshold);
   }
 
   private static void assertRejected(Runnable parse, String got) {
@@ -45,11 +51,19 @@ public class TestThresholdParameter {
   }
 
   @Test
-  public void ts2GrammarAcceptsPositiveAndInfinity() {
+  public void ts2GrammarRejectsInfinity() {
+    assertRejected(() -> parseTS2Grammar("Infinity"), "Infinity");
+    assertRejected(() -> parseTS2Grammar("+Infinity"), "Infinity");
+    assertRejected(() -> parseTS2Grammar("-Infinity"), "-Infinity");
+    assertEquals(DEFAULT, TS2GrammarParameters.SAX_NORM_THRESHOLD, 0.0);
+  }
+
+  @Test
+  public void ts2GrammarAcceptsPositive() {
     parseTS2Grammar("0.05");
     assertEquals(0.05, TS2GrammarParameters.SAX_NORM_THRESHOLD, 0.0);
-    parseTS2Grammar("Infinity");
-    assertEquals(Double.POSITIVE_INFINITY, TS2GrammarParameters.SAX_NORM_THRESHOLD, 0.0);
+    parseTS2Grammar("1.0E308");
+    assertEquals(1.0E308, TS2GrammarParameters.SAX_NORM_THRESHOLD, 0.0);
   }
 
   @Test
@@ -61,11 +75,19 @@ public class TestThresholdParameter {
   }
 
   @Test
-  public void rulePrunerAcceptsPositiveAndInfinity() {
+  public void rulePrunerRejectsInfinity() {
+    assertRejected(() -> parseRulePruner("Infinity"), "Infinity");
+    assertRejected(() -> parseRulePruner("+Infinity"), "Infinity");
+    assertRejected(() -> parseRulePruner("-Infinity"), "-Infinity");
+    assertEquals(DEFAULT, RulePrunerParameters.SAX_NORM_THRESHOLD, 0.0);
+  }
+
+  @Test
+  public void rulePrunerAcceptsPositive() {
     parseRulePruner("0.05");
     assertEquals(0.05, RulePrunerParameters.SAX_NORM_THRESHOLD, 0.0);
-    parseRulePruner("Infinity");
-    assertEquals(Double.POSITIVE_INFINITY, RulePrunerParameters.SAX_NORM_THRESHOLD, 0.0);
+    parseRulePruner("1.0E308");
+    assertEquals(1.0E308, RulePrunerParameters.SAX_NORM_THRESHOLD, 0.0);
   }
 
 }

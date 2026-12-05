@@ -24,12 +24,14 @@ public class TS2GrammarParameters {
 
   // dataset
   //
-  @Parameter(names = { "--data_in", "-d" }, description = "The input file name")
+  @Parameter(names = { "--data_in", "-d" }, description = "The input file name",
+      required = true)
   public static String IN_FILE;
 
   // output
   //
-  @Parameter(names = { "--data_out", "-o" }, description = "The output file name")
+  @Parameter(names = { "--data_out", "-o" }, description = "The output file name",
+      required = true)
   public static String OUT_FILE;
 
   // GI parameter
@@ -51,7 +53,7 @@ public class TS2GrammarParameters {
   @Parameter(names = "--strategy", description = "Numerosity reduction strategy")
   public static NumerosityReductionStrategy SAX_NR_STRATEGY = NumerosityReductionStrategy.NONE;
 
-  @Parameter(names = "--threshold", description = "Normalization threshold, > 0",
+  @Parameter(names = "--threshold", description = "Normalization threshold, finite and > 0",
       validateValueWith = NormalizationThresholdValidator.class)
   public static double SAX_NORM_THRESHOLD = 0.01;
 

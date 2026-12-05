@@ -41,7 +41,8 @@ public class TS2Grammar {
   public static void main(String[] args) throws Exception {
 
     TS2GrammarParameters params = new TS2GrammarParameters();
-    JCommander jct = new JCommander(params);
+    // an argument that starts with @ is taken literally, not as a file of arguments
+    JCommander jct = JCommander.newBuilder().addObject(params).expandAtSign(false).build();
 
     if (0 == args.length) {
       jct.usage();
