@@ -109,6 +109,20 @@ on them, such as pruned rule sets.
   since 0.9.0, although jmotif-gi has no SimpleLogger binding; its comments named
   jmotif-sax test classes. It is removed. The `-P single` jar still contains the copy that
   the jmotif-sax 2.0.3 jar ships, until a jmotif-sax release removes it (audit SAX-23).
+- **CLI `--threshold` must be > 0:** since the option was added (2015, 0.8.3), `TS2Grammar`
+  and `RulePrunerPrinter` accepted any z-normalization threshold. At 0, a negative value or
+  NaN, jmotif-sax 2.0.3 divides a flat window by its standard deviation of 0 and maps the
+  NaN values to the letter `a`: on ecg0606 with 200 points of 0.5 inserted at 1000 (window
+  100, PAA 4, alphabet 4) the window at 1050 became `aaaa` instead of `cccc`, and
+  `RulePrunerPrinter` reported an approximation distance of NaN at 0 and -0.01 and 4.40 at
+  NaN, where 0.01 gives 0.666. Both CLIs exited 0 with no warning. Both now stop while parsing the arguments, print
+  `normalization threshold must be > 0, got 0.0` (the value given) without a stack trace,
+  and exit non-zero: `TS2Grammar` 1, `RulePrunerPrinter` 255, the codes their other parsing
+  errors use. Their other parsing errors, such as `--threshold abc`, now also print only
+  the message (`"--threshold": couldn't convert "abc" to a double`), with the same codes. `+Infinity` is still accepted. Passing 0 now fails; the
+  default 0.01 is unchanged. The library methods that take a threshold
+  (`SequiturFactory.series2SAXSequitur`, `RulePruner.sample`) pass it to jmotif-sax
+  unchecked, as before. The check matches jmotif-sax's pending rule (jMotif/SAX#46).
 
 ### Build
 - **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes
