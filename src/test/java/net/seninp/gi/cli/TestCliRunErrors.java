@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.junit.Assume;
 import org.junit.Test;
 import net.seninp.gi.cli.TestCliOptionsExit.Result;
 import net.seninp.gi.rulepruner.RulePrunerPrinter;
@@ -113,6 +114,83 @@ public class TestCliRunErrors {
     assertFalse(stderr, stderr.contains("Exception"));
     assertEquals(255, code(r));
     assertEquals(Arrays.asList("keep"), Files.readAllLines(out, StandardCharsets.UTF_8));
+  }
+
+  /** A 400-point sine, with the given lines put in at the given positions. */
+  private static Path sine(Path dir, String name, int from, String... lines) throws Exception {
+    List<String> values = new ArrayList<>();
+    for (int i = 0; i < 400; i++) {
+      values.add(Double.toString(Math.sin(i / 5.0)));
+    }
+    for (int i = 0; i < lines.length; i++) {
+      values.set(from + i, lines[i]);
+    }
+    Path data = dir.resolve(name);
+    Files.write(data, values, StandardCharsets.UTF_8);
+    return data;
+  }
+
+  /**
+   * An infinite value fails inside jmotif-sax 2.1.0, after the grid has started: one Error: line,
+   * and RulePrunerPrinter writes no file, not even the header. Before #47 the header was written
+   * first; with jmotif-sax 2.0.3 the value ran and the CLIs exited 0.
+   */
+  @Test(timeout = 240000)
+  public void anInfiniteValueGivesOneErrorLineAndNoOutput() throws Exception {
+    Path dir = Files.createTempDirectory("cli-errors");
+    Path data = sine(dir, "inf.txt", 100, "Infinity");
+    String message = "Error: series must be finite, got Inf at index 100";
+    File out = dir.resolve("out.txt").toFile();
+
+    Result r = ts2Grammar(data.toString(), out.getPath());
+    assertEquals(Arrays.asList(message), r.stderr);
+    assertEquals(1, r.exitCode);
+    assertFalse(out.exists());
+
+    r = rulePruner(data.toString(), out.getPath());
+    String stderr = String.join("\n", r.stderr);
+    assertEquals(stderr, message, r.stderr.get(r.stderr.size() - 1));
+    assertFalse(stderr, stderr.contains("Exception"));
+    assertEquals(255, code(r));
+    assertFalse(out.exists());
+  }
+
+  /** A series that starts with NaN but has valid values runs: only NaN everywhere is an error. */
+  @Test(timeout = 240000)
+  public void aLeadingNaNRunIsNotAnError() throws Exception {
+    Path dir = Files.createTempDirectory("cli-errors");
+    Path data = sine(dir, "lead.txt", 0, Collections.nCopies(50, "NaN").toArray(new String[0]));
+    File out = dir.resolve("out.txt").toFile();
+    Result r = ts2Grammar(data.toString(), out.getPath());
+    assertEquals(String.join("\n", r.stderr), 0, r.exitCode);
+    assertTrue(out.exists());
+    File pruned = dir.resolve("pruned.txt").toFile();
+    r = rulePruner(data.toString(), pruned.getPath());
+    assertEquals(String.join("\n", r.stderr), 0, r.exitCode);
+    assertEquals(Arrays.asList("10,2,3", "10,4,3", "20,2,3", "20,4,3"),
+        TestCliOptionsExit.sampledPoints(pruned));
+  }
+
+  /** An input the user cannot read; skipped where the file stays readable (root, Windows). */
+  @Test(timeout = 240000)
+  public void anUnreadableInputGivesOneErrorLine() throws Exception {
+    Path dir = Files.createTempDirectory("cli-errors");
+    Path data = sine(dir, "noread.txt", 0);
+    Assume.assumeTrue(data.toFile().setReadable(false) && !Files.isReadable(data));
+    try {
+      String out = dir.resolve("out.txt").toString();
+      String message = "Error: cannot read input file " + data + ": permission denied";
+      Result r = ts2Grammar(data.toString(), out);
+      assertEquals(Arrays.asList(message), r.stderr);
+      assertEquals(1, r.exitCode);
+      r = rulePruner(data.toString(), out);
+      assertEquals(Arrays.asList(message), r.stderr);
+      assertEquals(255, code(r));
+      assertFalse(new File(out).exists());
+    }
+    finally {
+      data.toFile().setReadable(true);
+    }
   }
 
   /**
