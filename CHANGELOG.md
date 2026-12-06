@@ -304,19 +304,21 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `Error:` line, exit 1 and 255 (the codes of their argument errors) and write no output for a
   missing or unreadable input, an output they cannot write, a series of NaN only, and a
   `SAXException` or `IllegalArgumentException` from the library code. Before: stack traces,
-  exit 0 for `TS2Grammar` with an unwritable output, and exit 0 on an all-NaN series (#47).
+  exit 0 for `TS2Grammar` with an unwritable output, and exit 0 on an all-NaN series. The checks
+  of the series against the window and the `-b` grid, which printed the message alone, now start
+  with `Error:` too, such as `Error: the series is empty` (ruling 75; #47).
 - **`TS2Grammar -w`, `-p` and `-a` are checked while parsing,** with the `-b` grid's bounds:
   window at least 2, PAA at least 1 and at most the window, alphabet 2 to 20. A series shorter
-  than the window gets `the window size 30 exceeds the series length 1`. Before, `-p 0` wrote a
-  grammar of R0 only with exit 0, and the other values ended in a stack trace (#47).
+  than the window gets `Error: the window size 30 exceeds the series length 1`. Before, `-p 0`
+  wrote a grammar of R0 only with exit 0, and the other values ended in a stack trace (#47).
 - **No arguments:** both CLIs print the usage on stderr and exit with their argument-error code,
   `TS2Grammar` 1 (was 10) and `RulePrunerPrinter` 255 (was 0); `--help` exits 0 (#47).
 - **`RulePrunerPrinter` writes its output file once the whole grid is sampled;** before, a run
   that failed part way left the rows sampled so far (#47).
 - **`TS2Grammar` output:** the minima in `# length`, `# ruleuse`, `# occurrence` and
   `# coverage` were always 0 and now give the smallest value (ecg0606 at the defaults: length
-  31, was 0). The first rule marker reads `/// R0`, was `#/// R0`. Other lines are unchanged
-  (#47).
+  31, was 0), and so does the closing summary line. The first rule marker reads `/// R0`, was
+  `#/// R0`. Other lines are unchanged (#47).
 - **The `-P single` jar logs INFO on stderr.** It had no Logback configuration, so Logback
   printed DEBUG and INFO lines on stdout: 480 around `RulePrunerPrinter`'s one result line on
   ecg0606. The jar now leaves out jmotif-sax 2.0.3's unused `simplelogger.properties` and the

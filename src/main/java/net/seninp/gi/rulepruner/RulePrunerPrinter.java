@@ -77,14 +77,9 @@ public class RulePrunerPrinter {
     try {
       run();
     }
-    catch (ParameterException e) {
-      // the grid against the series: reported like the arguments it comes from
-      System.err.println(e.getMessage());
-      System.exit(-1);
-    }
     catch (IOException | SAXException | IllegalArgumentException e) {
-      // a missing input, an unwritable output, a series of NaN only, or a library error: one
-      // line, no stack trace, and no output file
+      // a missing input, an unwritable output, a series that is empty, NaN only or too short
+      // for the grid, or a library error: one line, no stack trace, and no output file
       System.err.println("Error: " + e.getMessage());
       System.exit(-1);
     }
@@ -136,13 +131,8 @@ public class RulePrunerPrinter {
 
     // parse the boundaries params, checked while parsing, and check them against the series
     int[] boundaries = GridBoundariesValidator.toBoundaries(RulePrunerParameters.GRID_BOUNDARIES);
-    try {
-      GridBoundariesValidator.checkGridFitsSeries(boundaries, ts.length,
-          RulePrunerParameters.SUBSAMPLING_FRACTION);
-    }
-    catch (IllegalArgumentException e) {
-      throw new ParameterException(e.getMessage());
-    }
+    GridBoundariesValidator.checkGridFitsSeries(boundaries, ts.length,
+        RulePrunerParameters.SUBSAMPLING_FRACTION);
     if (!(Double.isNaN(RulePrunerParameters.SUBSAMPLING_FRACTION))) {
       ts = Arrays.copyOfRange(ts, 0, GridBoundariesValidator.sampleLength(ts.length,
           RulePrunerParameters.SUBSAMPLING_FRACTION));

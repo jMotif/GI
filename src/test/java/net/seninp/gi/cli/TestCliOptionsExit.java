@@ -140,7 +140,7 @@ public class TestCliOptionsExit {
     Result r = run(RulePrunerPrinter.class, "-d", DATA, "-o", output.getPath(), "-b", GRID,
         "--subsample", "1e-9");
     String stderr = String.join("\n", r.stderr);
-    assertEquals(stderr, "--subsample 1.0E-9 keeps 0 of the 2299 points",
+    assertEquals(stderr, "Error: --subsample 1.0E-9 keeps 0 of the 2299 points",
         r.stderr.get(r.stderr.size() - 1));
     assertFalse(stderr, stderr.contains("Exception"));
     assertEquals(255, r.exitCode & 0xFF);
@@ -172,7 +172,8 @@ public class TestCliOptionsExit {
       }
       Result r = run(RulePrunerPrinter.class, args.toArray(new String[0]));
       String stderr = String.join("\n", r.stderr);
-      assertEquals(stderr, c[2], r.stderr.get(r.stderr.size() - 1));
+      // an error found after reading the data starts with Error: (ruling 75)
+      assertEquals(stderr, "Error: " + c[2], r.stderr.get(r.stderr.size() - 1));
       assertFalse(stderr, stderr.contains("Exception"));
       assertEquals(c[0], 255, r.exitCode & 0xFF);
       assertFalse(c[0] + " wrote output", output.exists());
@@ -192,7 +193,7 @@ public class TestCliOptionsExit {
     Result r = run(RulePrunerPrinter.class, "-d", data.getPath(), "-o", output.getPath(), "-b",
         "2 3 1 1 2 1 2 3 1");
     String stderr = String.join("\n", r.stderr);
-    assertEquals(stderr, "the series is empty", r.stderr.get(r.stderr.size() - 1));
+    assertEquals(stderr, "Error: the series is empty", r.stderr.get(r.stderr.size() - 1));
     assertFalse(stderr, stderr.contains("Exception"));
     assertEquals(255, r.exitCode & 0xFF);
     assertFalse("wrote output", output.exists());

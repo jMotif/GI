@@ -116,8 +116,8 @@ public class TestCliRunErrors {
   }
 
   /**
-   * An empty series, or one shorter than the window, is reported like the window argument it
-   * does not fit, as RulePrunerPrinter's grid is. Before, both ended in a SAXException stack
+   * An empty series, or one shorter than the window, gets one Error: line, as RulePrunerPrinter's
+   * grid checks against the series do (ruling 75). Before, both ended in a SAXException stack
    * trace.
    */
   @Test(timeout = 240000)
@@ -128,9 +128,9 @@ public class TestCliRunErrors {
     Path one = dir.resolve("one.txt");
     Files.write(one, Arrays.asList("1.5"), StandardCharsets.UTF_8);
     String out = dir.resolve("out.txt").toString();
-    String[][] cases = { { empty.toString(), "30", "the series is empty" },
-        { one.toString(), "30", "the window size 30 exceeds the series length 1" },
-        { DATA, "2300", "the window size 2300 exceeds the series length 2299" } };
+    String[][] cases = { { empty.toString(), "30", "Error: the series is empty" },
+        { one.toString(), "30", "Error: the window size 30 exceeds the series length 1" },
+        { DATA, "2300", "Error: the window size 2300 exceeds the series length 2299" } };
     for (String[] c : cases) {
       Result r = ts2Grammar(c[0], out, "-w", c[1]);
       assertEquals(c[2], Arrays.asList(c[2]), r.stderr);

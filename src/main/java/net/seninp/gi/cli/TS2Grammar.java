@@ -69,14 +69,9 @@ public class TS2Grammar {
     try {
       run();
     }
-    catch (ParameterException e) {
-      // a window that does not fit the series: reported like the arguments it comes from
-      System.err.println(e.getMessage());
-      System.exit(1);
-    }
     catch (IOException | SAXException | IllegalArgumentException e) {
-      // a missing input, an unwritable output, a series of NaN only, or a library error: one
-      // line, no stack trace, and no output file
+      // a missing input, an unwritable output, a series that is empty, shorter than the window or
+      // NaN only, or a library error: one line, no stack trace, and no output file
       System.err.println("Error: " + e.getMessage());
       System.exit(1);
     }
@@ -123,10 +118,10 @@ public class TS2Grammar {
     double[] series = tp.readTS(TS2GrammarParameters.IN_FILE, 0);
     LOGGER.info("read " + series.length + " points from " + TS2GrammarParameters.IN_FILE);
     if (0 == series.length) {
-      throw new ParameterException("the series is empty");
+      throw new IllegalArgumentException("the series is empty");
     }
     if (TS2GrammarParameters.SAX_WINDOW_SIZE > series.length) {
-      throw new ParameterException("the window size " + TS2GrammarParameters.SAX_WINDOW_SIZE
+      throw new IllegalArgumentException("the window size " + TS2GrammarParameters.SAX_WINDOW_SIZE
           + " exceeds the series length " + series.length);
     }
     CliChecks.checkNotAllNaN(series);
