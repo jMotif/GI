@@ -142,7 +142,11 @@ public class RePairGrammar {
   }
 
   /**
-   * Build a grammarviz-"portable" grammar object.
+   * Build a grammarviz-"portable" grammar object. R0 occurs once, at 0. After
+   * {@link #buildIntervals} R0 has one interval, the whole series [0, n), and length n. Without a
+   * series (buildIntervals not called) R0 has no interval and keeps the old sentinel: mean length
+   * -1 and min-max length "-1 - -1". Sequitur's sentinel differs (see
+   * {@link net.seninp.gi.sequitur.SAXRule#toGrammarRulesData()}).
    * 
    * @return a grammarviz-"portable" grammar object.
    */
