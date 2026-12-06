@@ -2,9 +2,9 @@
 [![build](https://github.com/jMotif/GI/actions/workflows/maven.yml/badge.svg)](https://github.com/jMotif/GI/actions/workflows/maven.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/net.seninp/jmotif-gi)](https://central.sonatype.com/artifact/net.seninp/jmotif-gi)
 [![coverage](https://codecov.io/github/jMotif/GI/graph/badge.svg?branch=master)](https://codecov.io/github/jMotif/GI?branch=master)
-[![License](https://img.shields.io/github/license/jMotif/GI)](LICENSE.txt)
+[![License](https://img.shields.io/github/license/jMotif/GI)](LICENSE)
 
-A Java library that implements two grammar induction algorithms, Sequitur [1] (online) and RePair [2] (offline), for pattern mining in SAX-discretized time series. Both produce the same rule data structures, which [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src) uses to find variable-length motifs and anomalies. It is released under [GPL v2.0](LICENSE.txt).
+A Java library that implements two grammar induction algorithms, Sequitur [1] (online) and RePair [2] (offline), for pattern mining in SAX-discretized time series. Both produce the same rule data structures, which [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src) uses to find variable-length motifs and anomalies. It is released under [GPL v2.0](LICENSE).
 
 **Also in:** Java ([SAX](https://github.com/jMotif/SAX)) · R ([jmotif](https://cran.r-project.org/package=jmotif)) · Python ([saxpy](https://pypi.org/project/saxpy/)) — related: [SAX-VSM](https://github.com/jMotif/sax-vsm_classic), [GrammarViz](https://github.com/GrammarViz2/grammarviz2_src), [conformance tests](https://github.com/jMotif/jmotif-conformance)
 
