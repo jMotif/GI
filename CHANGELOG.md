@@ -117,7 +117,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
 ### Now an error (library, ruling 69)
 - **Reserved tokens (GI-A2-08, #48):** `SequiturFactory.runSequitur`, `RePairFactory.buildGrammar`
   and `NewRepair.parse` throw IllegalArgumentException, naming the token and its position, for
-  a token that contains `R` anywhere (ruling 74), is an integer of 100000 or more, or contains
+  a token that contains `R` anywhere (ruling 74, #50), is an integer of 100000 or more, or contains
   `$` or `\`. Before, such tokens were read as rules or broke the expansion: `a b a b R1 R1`
   expanded to `a b a b a b a b`, and `xR1` to `xa b`. SAX words are not affected.
 
