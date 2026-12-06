@@ -108,9 +108,8 @@ public class TestSequiturPinnedBehavior {
   @Test
   public void absorbedRuleKeepsAllOccurrenceIndexes() throws Exception {
     // Paper grammar TEST2: R2 ("b c") is referenced from inside R1 only, yet its occurrence
-    // list retains ALL FOUR positions in the original token stream — indexes are never pruned
-    // when a rule is absorbed into a longer rule. RRA interval mapping depends on this;
-    // r.indexes.remove(...) sits commented-out under a TODO in SAXNonTerminal.cleanUp().
+    // list has ALL FOUR positions in the original token stream: occurrences come from the
+    // expanded parse tree, so a rule inside another rule occurs in every copy of it.
     GrammarRules rules = SequiturFactory.runSequitur("a b c d b c a b c d b c")
         .toGrammarRulesData();
     assertEquals(3, rules.size());

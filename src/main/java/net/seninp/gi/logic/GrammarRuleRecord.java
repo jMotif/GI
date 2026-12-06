@@ -56,6 +56,41 @@ public class GrammarRuleRecord implements Serializable {
   private int ruleYield;
 
   /**
+   * Creates an empty record.
+   */
+  public GrammarRuleRecord() {
+    super();
+  }
+
+  /**
+   * Creates a copy of a record. The occurrence and interval lists are new lists, and the intervals
+   * new objects, so changing the copy leaves the original as it was.
+   *
+   * @param other the record to copy.
+   */
+  public GrammarRuleRecord(GrammarRuleRecord other) {
+    this.ruleNumber = other.ruleNumber;
+    this.ruleString = other.ruleString;
+    this.expandedRuleString = other.expandedRuleString;
+    this.timeSeriesOccurrenceIndexes = new ArrayList<>(other.timeSeriesOccurrenceIndexes);
+    if (null != other.ruleIntervals) {
+      this.ruleIntervals = new ArrayList<>(other.ruleIntervals.size());
+      for (RuleInterval ri : other.ruleIntervals) {
+        this.ruleIntervals.add(
+            new RuleInterval(ri.getId(), ri.getStart(), ri.getEnd(), ri.getCoverage()));
+      }
+    }
+    this.ruleUsageFrequency = other.ruleUsageFrequency;
+    this.ruleLevel = other.ruleLevel;
+    this.minLength = other.minLength;
+    this.maxLength = other.maxLength;
+    this.meanLength = other.meanLength;
+    this.period = other.period;
+    this.periodError = other.periodError;
+    this.ruleYield = other.ruleYield;
+  }
+
+  /**
    * @return the grammar's rule number.
    */
   public int ruleNumber() {

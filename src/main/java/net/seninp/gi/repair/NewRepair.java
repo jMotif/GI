@@ -7,6 +7,7 @@ import java.util.Map.Entry;
 import java.util.StringTokenizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.seninp.gi.logic.GIUtils;
 import net.seninp.jmotif.sax.SAXProcessor;
 
 /**
@@ -28,8 +29,12 @@ public class NewRepair {
    * 
    * @param inputStr the string to parse.
    * @return the grammar.
+   * @throws IllegalArgumentException if a token starts with R, is an integer of 100000 or more,
+   *     or contains $ or \ (see {@link GIUtils#checkTokens(String)}).
    */
   public static RePairGrammar parse(String inputStr) {
+
+    GIUtils.checkTokens(inputStr);
 
     RePairGrammar grammar = new RePairGrammar();
 
