@@ -11,8 +11,8 @@ import java.nio.file.Paths;
  * Checks that TS2Grammar and RulePrunerPrinter make after parsing their options, and the one
  * write of their output file. A missing input, an output that cannot be written or a series of
  * NaN only stops the run with one error line before any work, and a failed write leaves no
- * half-written file. The file checks and their messages are those of jmotif-sax's CLIFiles
- * (jmotif-sax 2.1.0); GI keeps its own copy while it pins jmotif-sax 2.0.3.
+ * half-written file. The file checks and their messages are those of jmotif-sax 2.1.0's
+ * CLIFiles; GI wrote its own copy while it pinned jmotif-sax 2.0.3.
  */
 public final class CliChecks {
 
@@ -78,8 +78,8 @@ public final class CliChecks {
   }
 
   /**
-   * Rejects a series in which every value is NaN, with jmotif-sax 2.1.0's message. Such a series
-   * cannot be imputed; with jmotif-sax 2.0.3 the CLIs ran on it and exited 0.
+   * Rejects a series in which every value is NaN, with jmotif-sax 2.1.0's message, before any
+   * work. Such a series cannot be imputed; with jmotif-sax 2.0.3 the CLIs ran on it and exited 0.
    *
    * @param series the series read.
    * @throws IllegalArgumentException if the series is not empty and every value is NaN.

@@ -116,7 +116,7 @@ public class TestBuildConfig {
 
   /**
    * The jar ships no SimpleLogger configuration; there is no SimpleLogger binding (GI-19). The
-   * check reads this project's resources: jmotif-sax 2.0.3 puts its own copy on the classpath.
+   * check reads this project's resources; jmotif-sax 2.0.3 shipped its own copy, 2.1.0 none.
    */
   @Test
   public void testNoSimpleLoggerConfig() {
@@ -126,7 +126,8 @@ public class TestBuildConfig {
   /**
    * The -P single jar logs INFO and above on stderr (GI-A2-07): without a configuration Logback
    * logs DEBUG on stdout, where RulePrunerPrinter printed 480 log lines around its result. The
-   * jar leaves out jmotif-sax's simplelogger.properties and the dependencies' module-info.class.
+   * jar leaves out any simplelogger.properties (jmotif-sax 2.0.3 shipped one) and the
+   * dependencies' module-info.class.
    */
   @Test
   public void testFatJarLogsInfoOnStderr() throws Exception {

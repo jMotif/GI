@@ -30,6 +30,9 @@ public class RePairGrammar {
   protected String r0String;
   protected String r0ExpandedString;
 
+  /** R0's interval, the whole series; null until {@link #buildIntervals} is called. */
+  protected RuleInterval r0Interval;
+
   /**
    * Constructor.
    */
@@ -152,8 +155,18 @@ public class RePairGrammar {
     r0.setRuleString(this.r0String);
     r0.setExpandedRuleString(this.r0ExpandedString);
     r0.setOccurrences(new int[] { 0 });
-    r0.setMeanLength(-1);
-    r0.setMinMaxLength(new int[] { -1 });
+    if (null == r0Interval) {
+      r0.setMeanLength(-1);
+      r0.setMinMaxLength(new int[] { -1 });
+    }
+    else {
+      // as in Sequitur: R0 covers the whole series once
+      ArrayList<RuleInterval> r0Intervals = new ArrayList<RuleInterval>();
+      r0Intervals.add(new RuleInterval(r0Interval.getStart(), r0Interval.getEnd()));
+      r0.setRuleIntervals(r0Intervals);
+      r0.setMeanLength(r0Interval.getLength());
+      r0.setMinMaxLength(new int[] { r0Interval.getLength() });
+    }
     res.addRule(r0);
 
     for (RePairRule rule : theRules.values()) {
@@ -192,7 +205,8 @@ public class RePairGrammar {
   /**
    * Builds a table of intervals corresponding to the grammar rules, as Sequitur does: each
    * occurrence covers every window its words stand for (see
-   * {@link GIUtils#toTimeSeriesInterval}).
+   * {@link GIUtils#toTimeSeriesInterval}). R0 gets one interval, the whole series, in
+   * {@link #toGrammarRulesData()}.
    * 
    * @param records the records to build intervals for.
    * @param originalTimeSeries the timeseries.
@@ -203,6 +217,7 @@ public class RePairGrammar {
 
     records.buildIndex();
     ArrayList<Integer> wordStarts = records.getAllIndices();
+    this.r0Interval = new RuleInterval(0, originalTimeSeries.length);
 
     for (int ruleIdx = 1; ruleIdx <= this.theRules.size(); ruleIdx++) {
 

@@ -101,6 +101,34 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   rules, as the 2.1.1 loop does. GrammarViz's parameter sampler, RRAPRUNED and the
   `TS2SequiturGrammar` CLI prune with this class.
 
+### Results change (library, rulings 23 and 71)
+- **Sequitur occurrences come from the parse tree (ruling 23, GI-A2-01, #48):** a rule used inside
+  another rule now lists an occurrence in every copy of that rule, as RePair does. Before (2.1.1
+  too), it listed only the copies replaced while the rule formed: `a a b a a b a a` gave
+  R2 = `a a` at [3, 6], now [0, 3, 6]. Rule strings are unchanged; rules gain occurrences
+  and intervals, so coverage, the rule density curve, RRA candidates and pruned sets change. On
+  ecg0606 at the README settings (window 150, PAA 6, alphabet 4, EXACT) Sequitur has 310
+  occurrences and intervals (was 262), cov.dpth 22.4 (was 19.0), max.freq 12 (was 11), and
+  pruning keeps 5 rules (was 6, R0 included) with the same cover. RePair is unchanged.
+- **R0 (ruling 71, GI-A2-12, #48):** both algorithms give R0 one occurrence at 0, one interval
+  [0, n) and lengths n. Before, Sequitur's R0 had no occurrences, and RePair's R0 no interval
+  and lengths -1 (still -1 when `buildIntervals` is not called).
+
+### Now an error (library, ruling 69)
+- **Reserved tokens (GI-A2-08, #48):** `SequiturFactory.runSequitur`, `RePairFactory.buildGrammar`
+  and `NewRepair.parse` throw IllegalArgumentException, naming the token and its position, for
+  a token that starts with `R`, is an integer of 100000 or more, or contains `$` or `\`. Before,
+  such tokens were read as rules or broke the expansion: `a b a b R1 R1` expanded to
+  `a b a b a b a b`. SAX words are not affected.
+
+### Interface changes (library, rulings 23, 69 and 70)
+- **Pruning leaves its input alone (ruling 70, GI-A2-09, #48):** `RulePrunerFactory.performPruning`
+  returns new records and no longer writes the pruned rule strings into the caller's grammar
+  (on ecg0606, Sequitur, window 100, PAA 5, alphabet 4, EXACT, the input's grammar size went
+  from 1,775 to 4,117 bytes). The pruned rules are the same.
+- New `GrammarRuleRecord(GrammarRuleRecord)` copy constructor and `GIUtils.checkTokens`;
+  `SAXRule.addIndex` is deprecated, since occurrences no longer come from it.
+
 ### Unchanged, now tested
 - **RePair substitution order (GI-26):** Java replaces a digram's occurrences left to right,
   so `a a a` gives R0 `R1 a` with R1 at 0. saxpy and jmotif-R did the opposite and now follow
@@ -164,8 +192,8 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   Logback itself and is not affected.
 - **Stale SimpleLogger configuration (GI-19):** the jar shipped `simplelogger.properties`
   since 0.9.0, although jmotif-gi has no SimpleLogger binding; its comments named
-  jmotif-sax test classes. It is removed. The `-P single` jar still contains the copy that
-  the jmotif-sax 2.0.3 jar ships, until a jmotif-sax release removes it (audit SAX-23).
+  jmotif-sax test classes. It is removed. The `-P single` jar carries none either: jmotif-sax
+  2.1.0 ships none (audit SAX-23), and the jar's assembly leaves out any copy (#47).
 - **CLI `--threshold` must be > 0:** since the option was added, `RulePrunerPrinter` in 0.4.0
   (July 2015) and `TS2Grammar` in 0.8.3 (October 2015), both CLIs accepted any
   z-normalization threshold. At 0, a negative value or NaN, jmotif-sax 2.0.3 divides a flat
@@ -299,6 +327,36 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `TestCliOptionsExit` and `TestCliThresholdExit` returned without stopping the child, which
   could keep running after the build. They now destroy it then, and when `waitFor` times out.
 
+### jmotif-sax 2.1.0
+- **Dependency:** jmotif-sax 2.0.3 → 2.1.0 (#49). Its changes reach GI through
+  `SequiturFactory.series2SequiturRules`, `RulePruner.sample`, `TS2Grammar` and
+  `RulePrunerPrinter`. GI declares JCommander 1.82 itself, so jmotif-sax's now optional
+  JCommander changes nothing here.
+- **Results change, NaN (GI-A2-02):** NaN values are filled by linear interpolation before SAX,
+  as `TSProcessor.interpolateNaN` does; leading and trailing NaN take the nearest value. Before,
+  NaN reached the SAX words and `approxDist` was NaN. A series with NaN now gives the same
+  results as the series filled by `interpolateNaN`. On a 400-point sine with NaN at 100 and 101,
+  `RulePrunerPrinter -b "10 30 10 2 4 2 3 4 1"` gives a best point with `approxDist` 0.4779 (was
+  NaN), and Sequitur at window 30, PAA 4, alphabet 4, EXACT finds 22 rules (was 21).
+- **Results change, SD:** with jmotif-sax's corrected SD, a PAA value that is 0 up to rounding
+  can land on the other side of the middle cut, which changes one letter in rare windows: 81 of
+  the 1.17 million windows of the five README table series whose rows change (ECG 300: 10,155
+  Sequitur rules, was 10,131; maximum frequency 834, was 933). A flat window whose SD was NaN
+  now gives middle letters (asys40 at window 50, PAA 5, alphabet 5: 159 of 7,451 windows). No
+  letter changed because of the new cuts.
+- **Results change, approximation distance:** a window below the threshold counts as zeros, so
+  `approxDist` changes on a series that has such windows, mostly downward. At window 30, PAA 4,
+  alphabet 4 it falls from 1.575 to 0.467 on asys40, from 217.4 to 0.484 on gps_track and by
+  4.6% on mitdbx_108 (13% at window 20, PAA 3, alphabet 3); on stdb_308 it rises by 8.3e-5
+  relative. Where no window is below the threshold, distances move only in the last digits, by
+  at most 2.4e-12 relative on 120 such grid points of the test data, so `RulePrunerPrinter`
+  output files differ there too.
+- **Now an error (GI-A2-11):** +Inf or -Inf in a series (`series must be finite, got Inf at
+  index 100`), a series of NaN only, and, in the library methods, a threshold of 0, a negative
+  value, NaN or +Infinity throw `IllegalArgumentException`. Before, all of these ran, with
+  `approxDist` NaN for an infinite value; the CLIs exited 0. The CLIs now print one `Error:`
+  line (`TS2Grammar` exit 1, `RulePrunerPrinter` 255; #47).
+
 ### Command-line tools
 - **Errors after parsing give one line:** `TS2Grammar` and `RulePrunerPrinter` print one
   `Error:` line, exit 1 and 255 (the codes of their argument errors) and write no output for a
@@ -321,9 +379,9 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `#/// R0`. Other lines are unchanged (#47).
 - **The `-P single` jar logs INFO on stderr.** It had no Logback configuration, so Logback
   printed DEBUG and INFO lines on stdout: 480 around `RulePrunerPrinter`'s one result line on
-  ecg0606. The jar now leaves out jmotif-sax 2.0.3's unused `simplelogger.properties` and the
-  dependencies' `module-info.class`. `-Dlogback.configurationFile=<file>` overrides the
-  configuration (#47).
+  ecg0606. The jar now leaves out the dependencies' `module-info.class` and any
+  `simplelogger.properties` (jmotif-sax 2.0.3 shipped one, unused).
+  `-Dlogback.configurationFile=<file>` overrides the configuration (#47).
 - **Release build:** javadoc runs doclint and a javadoc error fails the build (#47).
 
 ### Build

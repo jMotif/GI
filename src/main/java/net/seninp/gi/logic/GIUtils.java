@@ -2,6 +2,7 @@ package net.seninp.gi.logic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.StringTokenizer;
 
 /**
  * I use this for temporal fixtures.
@@ -31,6 +32,67 @@ public class GIUtils {
     }
     return sum / (double) values.length;
 
+  }
+
+  /**
+   * Checks the tokens of a string given to Sequitur or RePair, before any inference. Rule strings
+   * name rules "R" plus a number, Sequitur names its non-terminals by the integer 100000 plus the
+   * rule index, and RePair expands rules with regular-expression replacement. A token that starts
+   * with {@code R}, is an integer of 100000 or more, or contains {@code $} or {@code \} would be
+   * read as a rule or break the expansion, so it is rejected. SAX words (lower-case letters) always
+   * pass.
+   *
+   * @param input the space-separated tokens; null passes.
+   * @throws IllegalArgumentException naming the first token that fails, and its position.
+   */
+  public static void checkTokens(String input) {
+    if (null == input) {
+      return;
+    }
+    StringTokenizer st = new StringTokenizer(input, " ");
+    int position = 0;
+    while (st.hasMoreTokens()) {
+      String token = st.nextToken();
+      String reason = null;
+      if (token.charAt(0) == 'R') {
+        reason = "starts with R";
+      }
+      else if (token.indexOf('$') >= 0 || token.indexOf('\\') >= 0) {
+        reason = "contains $ or \\";
+      }
+      else if (isIntegerOf100000OrMore(token)) {
+        reason = "is an integer of 100000 or more";
+      }
+      if (null != reason) {
+        throw new IllegalArgumentException("token '" + token + "' at position " + position + " "
+            + reason + ": Sequitur and RePair reserve such tokens for rule names");
+      }
+      position++;
+    }
+  }
+
+  /**
+   * Tells whether the token is an integer of 100000 or more: ASCII digits after an optional plus
+   * sign, leading zeros allowed.
+   *
+   * @param token a non-empty token.
+   * @return true if it is.
+   */
+  private static boolean isIntegerOf100000OrMore(String token) {
+    int i = token.charAt(0) == '+' ? 1 : 0;
+    if (i == token.length()) {
+      return false;
+    }
+    for (int k = i; k < token.length(); k++) {
+      if (token.charAt(k) < '0' || token.charAt(k) > '9') {
+        return false;
+      }
+    }
+    // skip leading zeros; six or more remaining digits is 100000 or more
+    while (i < token.length() && token.charAt(i) == '0') {
+      i++;
+    }
+    return token.length() - i >= 6;
   }
 
   /**

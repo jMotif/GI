@@ -128,17 +128,19 @@ public class TestRulePruningSwap {
 
   /**
    * ecg0606 (2,299 points), Sequitur, window 100, PAA 4, alphabet 4, threshold 0.01: with EXACT
-   * and with NONE the rules cover the series completely. With EXACT the swap step finds no swap,
-   * and the 2.1.1 loop keeps the same rules (before the #37 fix it kept [0, 17, 43, 46, 50, 55,
-   * 58]). With NONE the 2.1.1 loop keeps [0, 1, 46, 75, 178]; the swap step leaves three rules with
-   * the same coverage.
+   * and with NONE the rules cover the series completely. With EXACT, pruning keeps [0, 1, 46, 60]
+   * since Sequitur lists a rule's occurrences inside other rules (ruling 23); before, it kept
+   * [0, 1, 17, 43, 46]. The rest of this note describes the grammar before ruling 23: with EXACT
+   * the swap step found no swap, and the 2.1.1 loop kept the same rules (before the #37 fix it
+   * kept [0, 17, 43, 46, 50, 55, 58]). With NONE the 2.1.1 loop keeps [0, 1, 46, 75, 178]; the
+   * swap step leaves three rules with the same coverage.
    */
   @Test
   public void testPinnedEcg0606() throws Exception {
     double[] series = TSProcessor.readFileColumn("src/resources/test-data/ecg0606.txt", 0, 0);
     NumerosityReductionStrategy[] strategies = { NumerosityReductionStrategy.EXACT,
         NumerosityReductionStrategy.NONE };
-    String[] expected = { "[0, 1, 17, 43, 46]", "[0, 1, 78, 178]" };
+    String[] expected = { "[0, 1, 46, 60]", "[0, 1, 78, 178]" };
     for (int i = 0; i < strategies.length; i++) {
       GrammarRules rules = SequiturFactory.series2SequiturRules(series, 100, 4, 4, strategies[i],
           0.01);
@@ -155,9 +157,11 @@ public class TestRulePruningSwap {
 
   /**
    * GrammarViz's TestGrammarReductor golden (RulePruner.sample on ecg0606, Sequitur, window 100,
-   * PAA 5, alphabet 4, EXACT, 0.01): 70 rules, 6 after pruning (R0 included), covering 2,296 of the
-   * 2,299 points as all rules do; points 0 to 2 belong to no rule since the #37 fix. The 2.1.1 loop
-   * keeps 7 (before #37: 8, full coverage); the swap step replaces R11 and R15 by R16.
+   * PAA 5, alphabet 4, EXACT, 0.01): 70 rules, 5 after pruning (R0 included; [0, 1, 6, 16, 63]),
+   * covering 2,296 of the 2,299 points as all rules do; points 0 to 2 belong to no rule since the
+   * #37 fix. Before ruling 23 (Sequitur occurrences inside other rules) 6 remained,
+   * [0, 1, 5, 6, 16, 63]; then the 2.1.1 loop kept 7 (before #37: 8, full coverage) and the swap
+   * step replaced R11 and R15 by R16.
    */
   @Test
   public void testGrammarVizGoldenPinned() throws Exception {
@@ -165,7 +169,7 @@ public class TestRulePruningSwap {
     SampledPoint p = new RulePruner(series).sample(100, 5, 4, GIAlgorithm.SEQUITUR,
         NumerosityReductionStrategy.EXACT, 0.01);
     assertEquals(70, p.getGrammarRules());
-    assertEquals(6, p.getPrunedRules());
+    assertEquals(5, p.getPrunedRules());
     assertEquals(2296.0 / 2299, p.getCoverage(), 0.0);
   }
 

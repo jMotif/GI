@@ -20,7 +20,7 @@ package net.seninp.gi.sequitur;
  */
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.Vector;
@@ -68,8 +68,8 @@ public class SAXRule {
   protected int level;
 
   /**
-   * This keeps rule indexes - once rule created or used, its placement position is extracted from
-   * the TerminalSymbol position and stored here.
+   * Positions added with {@link #addIndex(int)}. Inference no longer fills it: a rule's
+   * occurrences come from the final parse tree (see {@link #toGrammarRulesData()}).
    */
   protected Set<Integer> indexes = new TreeSet<Integer>();
 
@@ -181,7 +181,7 @@ public class SAXRule {
       }
       text.append(TAB).append(g.ruleRecords.get(processedRules).getExpandedRuleString())
           .append(TAB);
-      text.append(Arrays.toString(currentRule.getIndexes())).append(CR);
+      text.append(g.ruleRecords.get(processedRules).getOccurrences()).append(CR);
 
       processedRules++;
 
@@ -396,26 +396,14 @@ public class SAXRule {
    * Adds an index of the rule occurrence.
    * 
    * @param position the rule position.
+   * @deprecated inference no longer calls it and the occurrences no longer come from it: they are
+   *     read from the final parse tree (see {@link #toGrammarRulesData()}).
    */
+  @Deprecated
   public void addIndex(int position) {
     // save the index at the input string
     //
     this.indexes.add(position);
-  }
-
-  /**
-   * Get all the rule occurrences.
-   * 
-   * @return all the rule occurrences.
-   */
-  private int[] getIndexes() {
-    int[] res = new int[this.indexes.size()];
-    int i = 0;
-    for (Integer idx : this.indexes) {
-      res[i] = idx;
-      i++;
-    }
-    return res;
   }
 
   /**
@@ -467,7 +455,6 @@ public class SAXRule {
       ruleConteiner.setRuleLevel(currentRule.getLevel());
 
       ruleConteiner.setRuleUseFrequency(currentRule.count);
-      ruleConteiner.setOccurrences(currentRule.getIndexes());
 
       g.ruleRecords.add(ruleConteiner);
 
@@ -475,6 +462,57 @@ public class SAXRule {
       processedRules++;
     }
 
+    setParseTreeOccurrences(rules);
+  }
+
+  /**
+   * Sets each rule's occurrences to every position at which the rule appears in the expanded parse
+   * tree of R0, so a rule used inside another rule lists one occurrence inside every copy of that
+   * rule, as RePair does. R0 occurs once, at 0. The positions are in increasing order.
+   *
+   * @param rules the rules in record order (rule i is {@code g.ruleRecords.get(i)}).
+   */
+  private void setParseTreeOccurrences(List<SAXRule> rules) {
+    List<List<Integer>> occurrences = new ArrayList<List<Integer>>(rules.size());
+    for (int i = 0; i < rules.size(); i++) {
+      occurrences.add(new ArrayList<Integer>());
+    }
+    occurrences.get(0).add(0);
+    collectOccurrences(rules.get(0), 0, occurrences);
+    for (int i = 0; i < rules.size(); i++) {
+      List<Integer> list = occurrences.get(i);
+      int[] arr = new int[list.size()];
+      for (int k = 0; k < arr.length; k++) {
+        arr[k] = list.get(k);
+      }
+      g.ruleRecords.get(i).setOccurrences(arr);
+    }
+  }
+
+  /**
+   * Walks one copy of a rule in the parse tree, adding the start of every rule it uses (directly
+   * or deeper) to that rule's occurrence list. A pre-order walk reaches a rule's copies left to
+   * right, so each list comes out sorted.
+   *
+   * @param rule the rule to walk.
+   * @param start the position of this copy's first terminal in the input.
+   * @param occurrences the occurrence lists, indexed by rule index.
+   * @return the position after this copy's last terminal.
+   */
+  private static int collectOccurrences(SAXRule rule, int start,
+      List<List<Integer>> occurrences) {
+    int pos = start;
+    for (SAXSymbol sym = rule.first(); (!sym.isGuard()); sym = sym.n) {
+      if (sym.isNonTerminal()) {
+        SAXRule child = ((SAXNonTerminal) sym).r;
+        occurrences.get(child.index).add(pos);
+        pos = collectOccurrences(child, pos, occurrences);
+      }
+      else {
+        pos++;
+      }
+    }
+    return pos;
   }
 
   public GrammarRules toGrammarRulesData() {

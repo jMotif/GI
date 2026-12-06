@@ -352,6 +352,12 @@ public class RulePruningAlgorithm {
     return true;
   }
 
+  /**
+   * Builds the pruned grammar: a copy of each chosen rule, R0 included, whose rule string uses only
+   * chosen rules (the others are expanded in place). The input grammar is not changed.
+   *
+   * @return the pruned rules, new records.
+   */
   public GrammarRules regularizePrunedRules() {
     GrammarRules prunedRules = new GrammarRules();
 
@@ -361,7 +367,7 @@ public class RulePruningAlgorithm {
         newRuleStr.delete(newRuleStr.length() - 1, newRuleStr.length());
       }
 
-      GrammarRuleRecord regRule = grammarRules.get(rId);
+      GrammarRuleRecord regRule = new GrammarRuleRecord(grammarRules.get(rId));
       regRule.setRuleString(newRuleStr.toString());
       prunedRules.addRule(regRule);
     }
