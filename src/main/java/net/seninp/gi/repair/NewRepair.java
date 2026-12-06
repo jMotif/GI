@@ -29,7 +29,7 @@ public class NewRepair {
    * 
    * @param inputStr the string to parse.
    * @return the grammar.
-   * @throws IllegalArgumentException if a token starts with R, is an integer of 100000 or more,
+   * @throws IllegalArgumentException if a token contains R, is an integer of 100000 or more,
    *     or contains $ or \ (see {@link GIUtils#checkTokens(String)}).
    */
   public static RePairGrammar parse(String inputStr) {
