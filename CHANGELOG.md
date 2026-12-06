@@ -327,6 +327,36 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `TestCliOptionsExit` and `TestCliThresholdExit` returned without stopping the child, which
   could keep running after the build. They now destroy it then, and when `waitFor` times out.
 
+### jmotif-sax 2.1.0
+- **Dependency:** jmotif-sax 2.0.3 → 2.1.0 (#49). Its changes reach GI through
+  `SequiturFactory.series2SequiturRules`, `RulePruner.sample`, `TS2Grammar` and
+  `RulePrunerPrinter`. GI declares JCommander 1.82 itself, so jmotif-sax's now optional
+  JCommander changes nothing here.
+- **Results change, NaN (GI-A2-02):** NaN values are filled by linear interpolation before SAX,
+  as `TSProcessor.interpolateNaN` does; leading and trailing NaN take the nearest value. Before,
+  NaN reached the SAX words and `approxDist` was NaN. A series with NaN now gives the same
+  results as the series filled by `interpolateNaN`. On a 400-point sine with NaN at 100 and 101,
+  `RulePrunerPrinter -b "10 30 10 2 4 2 3 4 1"` gives a best point with `approxDist` 0.4779 (was
+  NaN), and Sequitur at window 30, PAA 4, alphabet 4, EXACT finds 22 rules (was 21).
+- **Results change, SD:** with jmotif-sax's corrected SD, a PAA value that is 0 up to rounding
+  can land on the other side of the middle cut, which changes one letter in rare windows: 81 of
+  the 1.17 million windows of the five README table series whose rows change (ECG 300: 10,155
+  Sequitur rules, was 10,131; maximum frequency 834, was 933). A flat window whose SD was NaN
+  now gives middle letters (asys40 at window 50, PAA 5, alphabet 5: 159 of 7,451 windows). No
+  letter changed because of the new cuts.
+- **Results change, approximation distance:** a window below the threshold counts as zeros, so
+  `approxDist` changes on a series that has such windows, mostly downward. At window 30, PAA 4,
+  alphabet 4 it falls from 1.575 to 0.467 on asys40, from 217.4 to 0.484 on gps_track and by
+  4.6% on mitdbx_108 (13% at window 20, PAA 3, alphabet 3); on stdb_308 it rises by 8.3e-5
+  relative. Where no window is below the threshold, distances move only in the last digits, by
+  at most 2.4e-12 relative on 120 such grid points of the test data, so `RulePrunerPrinter`
+  output files differ there too.
+- **Now an error (GI-A2-11):** +Inf or -Inf in a series (`series must be finite, got Inf at
+  index 100`), a series of NaN only, and, in the library methods, a threshold of 0, a negative
+  value, NaN or +Infinity throw `IllegalArgumentException`. Before, all of these ran, with
+  `approxDist` NaN for an infinite value; the CLIs exited 0. The CLIs now stop with a stack
+  trace (`TS2Grammar` exit 1, `RulePrunerPrinter` 255).
+
 ### Build
 - **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes
   above). It carried the released version `2.1.1` after the release, so a `mvn install` from
