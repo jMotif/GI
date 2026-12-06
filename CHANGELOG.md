@@ -300,7 +300,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   could keep running after the build. They now destroy it then, and when `waitFor` times out.
 
 ### jmotif-sax 2.1.0
-- **Dependency:** jmotif-sax 2.0.3 → 2.1.0. Its changes reach GI through
+- **Dependency:** jmotif-sax 2.0.3 → 2.1.0 (#49). Its changes reach GI through
   `SequiturFactory.series2SequiturRules`, `RulePruner.sample`, `TS2Grammar` and
   `RulePrunerPrinter`. GI declares JCommander 1.82 itself, so jmotif-sax's now optional
   JCommander changes nothing here.
