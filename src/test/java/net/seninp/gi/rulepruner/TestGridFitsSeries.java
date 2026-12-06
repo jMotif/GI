@@ -70,6 +70,9 @@ public class TestGridFitsSeries {
   public void anEmptySeriesIsRejected() {
     assertRejected("2 3 1 1 2 1 2 3 1", 0, Double.NaN, "the series is empty");
     assertRejected("2 3 1 1 2 1 2 3 1", 0, 0.5, "the series is empty");
+    // one point is not empty: the window check names it (kills the mutant seriesLength <= 1)
+    assertRejected("2 3 1 1 2 1 2 3 1", 1, Double.NaN,
+        "the grid visits window sizes up to 3, which exceeds the series length 1");
   }
 
   @Test

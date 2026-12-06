@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -395,6 +396,25 @@ public class TestCliRunErrors {
       return new int[0];
     }
     return Arrays.stream(body.split(", ")).mapToInt(Integer::parseInt).toArray();
+  }
+
+  /**
+   * A write that fails after the output check passed leaves no partial file. A lone surrogate
+   * cannot be encoded, so the write fails once the file exists.
+   */
+  @Test
+  public void aFailedWriteLeavesNoFile() throws Exception {
+    Path out = Files.createTempDirectory("cli-errors").resolve("out.txt");
+    CliChecks.checkOutput(out.toString());
+    try {
+      CliChecks.writeOutput(out.toString(), "1,2\n\uD800x\n");
+      throw new AssertionError("the write did not fail");
+    }
+    catch (IOException e) {
+      String prefix = "cannot write output file " + out + ": ";
+      assertTrue(e.getMessage(), e.getMessage().startsWith(prefix));
+    }
+    assertFalse("left a partial file", Files.exists(out));
   }
 
   /**
