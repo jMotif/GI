@@ -123,6 +123,69 @@ public class TestBuildConfig {
     assertFalse(Files.exists(Paths.get("src/main/resources/simplelogger.properties")));
   }
 
+  /**
+   * The -P single jar logs INFO and above on stderr (GI-A2-07): without a configuration Logback
+   * logs DEBUG on stdout, where RulePrunerPrinter printed 480 log lines around its result. The
+   * jar leaves out jmotif-sax's simplelogger.properties and the dependencies' module-info.class.
+   */
+  @Test
+  public void testFatJarLogsInfoOnStderr() throws Exception {
+    Document pom = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new File("pom.xml"));
+    Element single = profile(pom, "single");
+    assertEquals("src/assembly/jar-with-dependencies.xml", text(single, "descriptor"));
+    assertEquals(0, single.getElementsByTagName("descriptorRef").getLength());
+
+    Document assembly = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new File("src/assembly/jar-with-dependencies.xml"));
+    assertEquals("src/assembly/logback.xml", text(assembly.getDocumentElement(), "source"));
+    List<String> excludes = new ArrayList<>();
+    NodeList nodes = assembly.getElementsByTagName("exclude");
+    for (int i = 0; i < nodes.getLength(); i++) {
+      excludes.add(nodes.item(i).getTextContent().trim());
+    }
+    assertEquals(Arrays.asList("simplelogger.properties", "module-info.class",
+        "META-INF/versions/*/module-info.class"), excludes);
+
+    Document logback = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new File("src/assembly/logback.xml"));
+    Element root = (Element) logback.getElementsByTagName("root").item(0);
+    assertEquals("INFO", root.getAttribute("level"));
+    assertEquals("System.err", text(logback.getDocumentElement(), "target"));
+  }
+
+  /**
+   * The release build runs doclint and fails on a javadoc error (ruling 40, GI-A2-14).
+   */
+  @Test
+  public void testReleaseJavadocFailsOnError() throws Exception {
+    Document pom = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        .parse(new File("pom.xml"));
+    Element release = profile(pom, "release");
+    NodeList plugins = release.getElementsByTagName("plugin");
+    int found = 0;
+    for (int i = 0; i < plugins.getLength(); i++) {
+      Element plugin = (Element) plugins.item(i);
+      if ("maven-javadoc-plugin".equals(text(plugin, "artifactId"))) {
+        found++;
+        assertEquals("true", text(plugin, "failOnError"));
+        assertEquals(null, text(plugin, "doclint"));
+      }
+    }
+    assertEquals(1, found);
+  }
+
+  private static Element profile(Document pom, String id) {
+    NodeList profiles = pom.getElementsByTagName("profile");
+    for (int i = 0; i < profiles.getLength(); i++) {
+      Element profile = (Element) profiles.item(i);
+      if (id.equals(text(profile, "id"))) {
+        return profile;
+      }
+    }
+    throw new AssertionError("no profile " + id);
+  }
+
   private static String text(Element parent, String tag) {
     NodeList nodes = parent.getElementsByTagName(tag);
     return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent().trim();

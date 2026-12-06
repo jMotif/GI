@@ -29,7 +29,7 @@ public class TestCliOptionsExit {
   private static final String GRID = "10 100 30 2 8 3 2 8 3";
 
   /** The child's exit code, stdout and stderr lines. */
-  private static final class Result {
+  static final class Result {
     final int exitCode;
     final List<String> stdout;
     final List<String> stderr;
@@ -41,13 +41,13 @@ public class TestCliOptionsExit {
     }
   }
 
-  private static Result run(Class<?> mainClass, String... args)
+  static Result run(Class<?> mainClass, String... args)
       throws IOException, InterruptedException {
     return runIn(null, mainClass, args);
   }
 
   /** Runs the CLI with the working directory dir, or the test's if dir is null. */
-  private static Result runIn(File dir, Class<?> mainClass, String... args)
+  static Result runIn(File dir, Class<?> mainClass, String... args)
       throws IOException, InterruptedException {
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator
         + "java";
@@ -199,7 +199,7 @@ public class TestCliOptionsExit {
   }
 
   /** The window, PAA and alphabet sizes of each output row, as "w,p,a". */
-  private static List<String> sampledPoints(File output) throws IOException {
+  static List<String> sampledPoints(File output) throws IOException {
     List<String> lines = Files.readAllLines(output.toPath(), StandardCharsets.UTF_8);
     List<String> res = new ArrayList<>();
     for (String line : lines.subList(1, lines.size())) {
