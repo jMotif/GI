@@ -178,11 +178,6 @@ public abstract class SAXSymbol {
    */
   public void substitute(SAXRule r) {
     // clean up this place and the next
-
-    // here we keep the original position in the input string
-    //
-    r.addIndex(this.originalPosition);
-
     this.cleanUp();
     this.n.cleanUp();
     // link the rule instead of digram
