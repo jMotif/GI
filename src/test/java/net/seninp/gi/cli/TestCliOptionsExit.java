@@ -29,7 +29,7 @@ public class TestCliOptionsExit {
   private static final String GRID = "10 100 30 2 8 3 2 8 3";
 
   /** The child's exit code, stdout and stderr lines. */
-  private static final class Result {
+  static final class Result {
     final int exitCode;
     final List<String> stdout;
     final List<String> stderr;
@@ -41,13 +41,13 @@ public class TestCliOptionsExit {
     }
   }
 
-  private static Result run(Class<?> mainClass, String... args)
+  static Result run(Class<?> mainClass, String... args)
       throws IOException, InterruptedException {
     return runIn(null, mainClass, args);
   }
 
   /** Runs the CLI with the working directory dir, or the test's if dir is null. */
-  private static Result runIn(File dir, Class<?> mainClass, String... args)
+  static Result runIn(File dir, Class<?> mainClass, String... args)
       throws IOException, InterruptedException {
     String java = System.getProperty("java.home") + File.separator + "bin" + File.separator
         + "java";
@@ -140,7 +140,7 @@ public class TestCliOptionsExit {
     Result r = run(RulePrunerPrinter.class, "-d", DATA, "-o", output.getPath(), "-b", GRID,
         "--subsample", "1e-9");
     String stderr = String.join("\n", r.stderr);
-    assertEquals(stderr, "--subsample 1.0E-9 keeps 0 of the 2299 points",
+    assertEquals(stderr, "Error: --subsample 1.0E-9 keeps 0 of the 2299 points",
         r.stderr.get(r.stderr.size() - 1));
     assertFalse(stderr, stderr.contains("Exception"));
     assertEquals(255, r.exitCode & 0xFF);
@@ -172,7 +172,8 @@ public class TestCliOptionsExit {
       }
       Result r = run(RulePrunerPrinter.class, args.toArray(new String[0]));
       String stderr = String.join("\n", r.stderr);
-      assertEquals(stderr, c[2], r.stderr.get(r.stderr.size() - 1));
+      // an error found after reading the data starts with Error: (ruling 75)
+      assertEquals(stderr, "Error: " + c[2], r.stderr.get(r.stderr.size() - 1));
       assertFalse(stderr, stderr.contains("Exception"));
       assertEquals(c[0], 255, r.exitCode & 0xFF);
       assertFalse(c[0] + " wrote output", output.exists());
@@ -192,14 +193,14 @@ public class TestCliOptionsExit {
     Result r = run(RulePrunerPrinter.class, "-d", data.getPath(), "-o", output.getPath(), "-b",
         "2 3 1 1 2 1 2 3 1");
     String stderr = String.join("\n", r.stderr);
-    assertEquals(stderr, "the series is empty", r.stderr.get(r.stderr.size() - 1));
+    assertEquals(stderr, "Error: the series is empty", r.stderr.get(r.stderr.size() - 1));
     assertFalse(stderr, stderr.contains("Exception"));
     assertEquals(255, r.exitCode & 0xFF);
     assertFalse("wrote output", output.exists());
   }
 
   /** The window, PAA and alphabet sizes of each output row, as "w,p,a". */
-  private static List<String> sampledPoints(File output) throws IOException {
+  static List<String> sampledPoints(File output) throws IOException {
     List<String> lines = Files.readAllLines(output.toPath(), StandardCharsets.UTF_8);
     List<String> res = new ArrayList<>();
     for (String line : lines.subList(1, lines.size())) {

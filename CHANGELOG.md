@@ -192,8 +192,8 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   Logback itself and is not affected.
 - **Stale SimpleLogger configuration (GI-19):** the jar shipped `simplelogger.properties`
   since 0.9.0, although jmotif-gi has no SimpleLogger binding; its comments named
-  jmotif-sax test classes. It is removed. The `-P single` jar still contains the copy that
-  the jmotif-sax 2.0.3 jar ships, until a jmotif-sax release removes it (audit SAX-23).
+  jmotif-sax test classes. It is removed. The `-P single` jar carries none either: jmotif-sax
+  2.1.0 ships none (audit SAX-23), and the jar's assembly leaves out any copy (#47).
 - **CLI `--threshold` must be > 0:** since the option was added, `RulePrunerPrinter` in 0.4.0
   (July 2015) and `TS2Grammar` in 0.8.3 (October 2015), both CLIs accepted any
   z-normalization threshold. At 0, a negative value or NaN, jmotif-sax 2.0.3 divides a flat
@@ -354,8 +354,35 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
 - **Now an error (GI-A2-11):** +Inf or -Inf in a series (`series must be finite, got Inf at
   index 100`), a series of NaN only, and, in the library methods, a threshold of 0, a negative
   value, NaN or +Infinity throw `IllegalArgumentException`. Before, all of these ran, with
-  `approxDist` NaN for an infinite value; the CLIs exited 0. The CLIs now stop with a stack
-  trace (`TS2Grammar` exit 1, `RulePrunerPrinter` 255).
+  `approxDist` NaN for an infinite value; the CLIs exited 0. The CLIs now print one `Error:`
+  line (`TS2Grammar` exit 1, `RulePrunerPrinter` 255; #47).
+
+### Command-line tools
+- **Errors after parsing give one line:** `TS2Grammar` and `RulePrunerPrinter` print one
+  `Error:` line, exit 1 and 255 (the codes of their argument errors) and write no output for a
+  missing or unreadable input, an output they cannot write, a series of NaN only, and a
+  `SAXException` or `IllegalArgumentException` from the library code. Before: stack traces,
+  exit 0 for `TS2Grammar` with an unwritable output, and exit 0 on an all-NaN series. The checks
+  of the series against the window and the `-b` grid, which printed the message alone, now start
+  with `Error:` too, such as `Error: the series is empty` (ruling 75; #47).
+- **`TS2Grammar -w`, `-p` and `-a` are checked while parsing,** with the `-b` grid's bounds:
+  window at least 2, PAA at least 1 and at most the window, alphabet 2 to 20. A series shorter
+  than the window gets `Error: the window size 30 exceeds the series length 1`. Before, `-p 0`
+  wrote a grammar of R0 only with exit 0, and the other values ended in a stack trace (#47).
+- **No arguments:** both CLIs print the usage on stderr and exit with their argument-error code,
+  `TS2Grammar` 1 (was 10) and `RulePrunerPrinter` 255 (was 0); `--help` exits 0 (#47).
+- **`RulePrunerPrinter` writes its output file once the whole grid is sampled;** before, a run
+  that failed part way left the rows sampled so far (#47).
+- **`TS2Grammar` output:** the minima in `# length`, `# ruleuse`, `# occurrence` and
+  `# coverage` were always 0 and now give the smallest value (ecg0606 at the defaults: length
+  31, was 0), and so does the closing summary line. The first rule marker reads `/// R0`, was
+  `#/// R0`. Other lines are unchanged (#47).
+- **The `-P single` jar logs INFO on stderr.** It had no Logback configuration, so Logback
+  printed DEBUG and INFO lines on stdout: 480 around `RulePrunerPrinter`'s one result line on
+  ecg0606. The jar now leaves out the dependencies' `module-info.class` and any
+  `simplelogger.properties` (jmotif-sax 2.0.3 shipped one, unused).
+  `-Dlogback.configurationFile=<file>` overrides the configuration (#47).
+- **Release build:** javadoc runs doclint and a javadoc error fails the build (#47).
 
 ### Build
 - **Version:** master is now `2.2.0-SNAPSHOT` (`2.1.2-SNAPSHOT` until the result changes

@@ -28,6 +28,9 @@ public class TestOptionParameters {
     TS2GrammarParameters.SAX_NORM_THRESHOLD = 0.01;
     TS2GrammarParameters.IN_FILE = null;
     TS2GrammarParameters.OUT_FILE = null;
+    TS2GrammarParameters.SAX_WINDOW_SIZE = 30;
+    TS2GrammarParameters.SAX_PAA_SIZE = 6;
+    TS2GrammarParameters.SAX_ALPHABET_SIZE = 4;
     RulePrunerParameters.SAX_NORM_THRESHOLD = 0.01;
     RulePrunerParameters.IN_FILE = null;
     RulePrunerParameters.OUT_FILE = null;
@@ -190,6 +193,39 @@ public class TestOptionParameters {
       parse(new RulePrunerParameters(), "--subsample", f);
       assertEquals(Double.parseDouble(f), RulePrunerParameters.SUBSAMPLING_FRACTION, 0.0);
     }
+  }
+
+  /**
+   * TS2Grammar checks -w, -p and -a while parsing, with the -b grid's bounds, and the PAA size
+   * against the window once both are parsed. Before, -p 0 wrote a grammar of R0 only with exit 0,
+   * and the other values ended in a jmotif-sax stack trace.
+   */
+  @Test
+  public void ts2GrammarSizesAreChecked() {
+    String[][] cases = { { "-w", "1", "the window size must be at least 2, got 1" },
+        { "-w", "0", "the window size must be at least 2, got 0" },
+        { "--window_size", "-5", "the window size must be at least 2, got -5" },
+        { "-p", "0", "the PAA size must be at least 1, got 0" },
+        { "--word_size", "-1", "the PAA size must be at least 1, got -1" },
+        { "-a", "1",
+            "the alphabet size must be in 2..20, the range NormalAlphabet supports, got 1" },
+        { "--alphabet_size", "21",
+            "the alphabet size must be in 2..20, the range NormalAlphabet supports, got 21" } };
+    for (String[] c : cases) {
+      assertRejected(new TS2GrammarParameters(), c[2], "-d", "in.txt", "-o", "out.txt", c[0],
+          c[1]);
+    }
+    parse(new TS2GrammarParameters(), "-w", "2", "-p", "1", "-a", "2");
+    assertEquals(2, TS2GrammarParameters.SAX_WINDOW_SIZE);
+    assertEquals(1, TS2GrammarParameters.SAX_PAA_SIZE);
+    assertEquals(2, TS2GrammarParameters.SAX_ALPHABET_SIZE);
+    parse(new TS2GrammarParameters(), "-a", "20");
+    assertEquals(20, TS2GrammarParameters.SAX_ALPHABET_SIZE);
+    ParameterException e = assertThrows(ParameterException.class,
+        () -> SaxSizeValidator.checkPaaFitsWindow(10, 11));
+    assertEquals("the PAA size 11 exceeds the window size 10", e.getMessage());
+    // PAA equal to the window is a valid pair
+    SaxSizeValidator.checkPaaFitsWindow(10, 10);
   }
 
 }

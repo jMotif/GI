@@ -211,12 +211,9 @@
             <artifactId>maven-javadoc-plugin</artifactId>
             <version>${maven-javadoc-plugin.version}</version>
             <configuration>
-              <!-- JDK 9+ javadoc (doclint) rejects legacy HTML4 and out-of-sequence
-                   headings in some vendored/legacy sources. Maven Central only requires
-                   the javadoc jar to EXIST, not to be lint-clean, so disable doclint and
-                   don't fail the build on doc warnings. -->
-              <doclint>none</doclint>
-              <failOnError>false</failOnError>
+              <!-- doclint runs with the javadoc tool's defaults, and a doc
+                   error fails the release build. -->
+              <failOnError>true</failOnError>
             </configuration>
             <executions>
               <execution>
@@ -296,16 +293,15 @@
             <artifactId>maven-assembly-plugin</artifactId>
             <version>${maven-assembly-plugin.version}</version>
             <configuration>
-              <descriptorRefs>
-                <descriptorRef>jar-with-dependencies</descriptorRef>
-              </descriptorRefs>
+              <!-- jar-with-dependencies plus an INFO Logback configuration on stderr -->
+              <descriptors>
+                <descriptor>src/assembly/jar-with-dependencies.xml</descriptor>
+              </descriptors>
               <archive>
                 <manifest>
                   <mainClass>net.seninp.gi.rulepruner.RulePrunerPrinter</mainClass>
                 </manifest>
               </archive>
-              <!-- <filters> <filter>src/assembly/filter.properties</filter> </filters> <descriptors> 
-                <descriptor>src/assembly/distribution.xml</descriptor> </descriptors> -->
             </configuration>
             <executions>
               <execution>

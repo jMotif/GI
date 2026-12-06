@@ -1,8 +1,5 @@
 package net.seninp.gi.cli;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,11 +17,11 @@ import net.seninp.gi.repair.RePairFactory;
 import net.seninp.gi.repair.RePairGrammar;
 import net.seninp.gi.sequitur.SAXRule;
 import net.seninp.gi.sequitur.SequiturFactory;
+import net.seninp.jmotif.sax.SAXException;
 import net.seninp.jmotif.sax.SAXProcessor;
 import net.seninp.jmotif.sax.TSProcessor;
 import net.seninp.jmotif.sax.alphabet.NormalAlphabet;
 import net.seninp.jmotif.sax.datastructure.SAXRecords;
-import net.seninp.util.StackTrace;
 
 public class TS2Grammar {
 
@@ -45,12 +42,19 @@ public class TS2Grammar {
     JCommander jct = JCommander.newBuilder().addObject(params).expandAtSign(false).build();
 
     if (0 == args.length) {
-      jct.usage();
-      System.exit(10);
+      // no arguments: -d and -o are missing, an argument error like any other missing option
+      StringBuilder usage = new StringBuilder();
+      jct.getUsageFormatter().usage(usage);
+      System.err.println(usage);
+      System.exit(1);
     }
 
     try {
       jct.parse(args);
+      if (!params.help) {
+        SaxSizeValidator.checkPaaFitsWindow(TS2GrammarParameters.SAX_WINDOW_SIZE,
+            TS2GrammarParameters.SAX_PAA_SIZE);
+      }
     }
     catch (ParameterException e) {
       // a bad argument such as --threshold 0: print the reason, not a stack trace
@@ -61,6 +65,26 @@ public class TS2Grammar {
       jct.usage();
       return;
     }
+
+    try {
+      run();
+    }
+    catch (IOException | SAXException | IllegalArgumentException e) {
+      // a missing input, an unwritable output, a series that is empty, shorter than the window or
+      // NaN only, or a library error: one line, no stack trace, and no output file
+      System.err.println("Error: " + e.getMessage());
+      System.exit(1);
+    }
+  }
+
+  /**
+   * Checks the files, reads the series, infers the grammar and writes the output file in one
+   * write, so that a failure leaves no half-written output.
+   */
+  private static void run() throws Exception {
+
+    CliChecks.checkInput(TS2GrammarParameters.IN_FILE);
+    CliChecks.checkOutput(TS2GrammarParameters.OUT_FILE);
 
     // get params printed
     //
@@ -93,6 +117,14 @@ public class TS2Grammar {
     LOGGER.info("Reading data ...");
     double[] series = tp.readTS(TS2GrammarParameters.IN_FILE, 0);
     LOGGER.info("read " + series.length + " points from " + TS2GrammarParameters.IN_FILE);
+    if (0 == series.length) {
+      throw new IllegalArgumentException("the series is empty");
+    }
+    if (TS2GrammarParameters.SAX_WINDOW_SIZE > series.length) {
+      throw new IllegalArgumentException("the window size " + TS2GrammarParameters.SAX_WINDOW_SIZE
+          + " exceeds the series length " + series.length);
+    }
+    CliChecks.checkNotAllNaN(series);
 
     // discretize
     //
@@ -187,7 +219,8 @@ public class TS2Grammar {
         }
       }
     }
-    int minCoverage = 0;
+    // the series is not empty, so the loop sets the minimum
+    int minCoverage = Integer.MAX_VALUE;
     int maxCoverage = 0;
     int coverageSum = 0;
     for (int i : coverageArray) {
@@ -209,20 +242,14 @@ public class TS2Grammar {
       zerosSize += i.getLength();
     }
 
-    try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File(fname)))) {
-      bw.write("#" + outputHeader.replaceAll("\n", "\n#"));
-      bw.write(ruleOutput.toString());
-      bw.write(grammarStats.toString());
-      bw.write("# coverage\t" + minCoverage + "\t" + maxCoverage + "\t" + aveCoverage + "\n");
-      bw.write(
-          "# non-covered intervals " + zeros.size() + ", of total " + zerosSize + " point(s)\n");
-      bw.write("#\n# " + grammarStats.toSingleLine() + "\t" + minCoverage + "\t" + maxCoverage
-          + "\t" + aveCoverage + "\n");
-    }
-    catch (IOException e) {
-      System.err.print(
-          "Encountered an error while writing stats file: \n" + StackTrace.toString(e) + "\n");
-    }
-
+    // prefix every header line with #, the blank last one too; the old replaceAll also put a #
+    // after the last newline, in front of the first rule's "/// R0" marker
+    String header = "#" + outputHeader.substring(0, outputHeader.length() - 1)
+        .replace(CR, CR + "#") + CR;
+    String coverage = minCoverage + "\t" + maxCoverage + "\t" + aveCoverage;
+    CliChecks.writeOutput(fname,
+        header + ruleOutput + grammarStats + "# coverage\t" + coverage + "\n"
+            + "# non-covered intervals " + zeros.size() + ", of total " + zerosSize
+            + " point(s)\n" + "#\n# " + grammarStats.toSingleLine() + "\t" + coverage + "\n");
   }
 }

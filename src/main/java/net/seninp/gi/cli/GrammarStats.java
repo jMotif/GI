@@ -36,11 +36,14 @@ public class GrammarStats {
       return;
     }
 
+    // the first rule sets each minimum: they started at 0 and stayed there
+    boolean first = 0 == this.ruleCounter;
+
     // LENGTH
     if (this.maxLength < ruleRecord.getMeanLength()) {
       this.maxLength = ruleRecord.getMeanLength();
     }
-    if (this.minLength > ruleRecord.getMeanLength()) {
+    if (first || this.minLength > ruleRecord.getMeanLength()) {
       this.minLength = ruleRecord.getMeanLength();
     }
     this.ruleLength.add(ruleRecord.getMeanLength());
@@ -49,7 +52,7 @@ public class GrammarStats {
     if (this.maxUse < ruleRecord.getRuleUseFrequency()) {
       this.maxUse = ruleRecord.getRuleUseFrequency();
     }
-    if (this.minUse > ruleRecord.getRuleUseFrequency()) {
+    if (first || this.minUse > ruleRecord.getRuleUseFrequency()) {
       this.minUse = ruleRecord.getRuleUseFrequency();
     }
     this.ruleUse.add(ruleRecord.getRuleUseFrequency());
@@ -59,7 +62,7 @@ public class GrammarStats {
     if (this.maxFrequency < freq) {
       this.maxFrequency = freq;
     }
-    if (this.minFrequency > freq) {
+    if (first || this.minFrequency > freq) {
       this.minFrequency = freq;
     }
     this.ruleFrequency.add(freq);
