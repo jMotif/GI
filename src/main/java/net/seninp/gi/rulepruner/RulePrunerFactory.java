@@ -62,8 +62,8 @@ public class RulePrunerFactory {
    * Performs pruning.
    * 
    * @param ts the input time series.
-   * @param grammarRules the grammar.
-   * @return pruned ruleset.
+   * @param grammarRules the grammar; it is not changed.
+   * @return pruned ruleset, new records (see {@link RulePruningAlgorithm#regularizePrunedRules()}).
    */
   public static GrammarRules performPruning(double[] ts, GrammarRules grammarRules) {
     RulePruningAlgorithm pruner = new RulePruningAlgorithm(grammarRules, ts.length);
