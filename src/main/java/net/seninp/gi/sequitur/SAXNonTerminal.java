@@ -45,9 +45,8 @@ public class SAXNonTerminal extends SAXSymbol implements Cloneable {
 
   /**
    * Extra cloning method necessary so that count in the corresponding rule is increased. The copy
-   * keeps the original position: a cloned non-terminal sits in a new rule's body, and when a digram
-   * that starts with it is substituted, its position is recorded as the rule's occurrence (a copy
-   * left at 0 listed a false occurrence at token 0).
+   * keeps the original position. (Rule occurrences no longer come from these positions but from the
+   * final parse tree, see {@link SAXRule#toGrammarRulesData()}.)
    */
   protected Object clone() {
     SAXNonTerminal sym = new SAXNonTerminal(r);
