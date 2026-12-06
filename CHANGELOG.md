@@ -339,7 +339,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   the 22 rules of the sine without NaN (was 21).
 - **Results change, SD:** with jmotif-sax's corrected SD, a PAA value that is 0 up to rounding
   can land on the other side of the middle cut, which changes one letter in rare windows: 81 of
-  1.17 million on the README table's series. Five rows of the table change (ECG 300: 10,155
+  the 1.17 million windows of the five README table series whose rows change (ECG 300: 10,155
   Sequitur rules, was 10,131; maximum frequency 834, was 933). A flat window whose SD was NaN
   now gives middle letters (asys40: up to 139 of 7,441 windows). No letter changed because of
   the new cuts.
