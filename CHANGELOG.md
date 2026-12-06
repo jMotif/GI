@@ -102,7 +102,7 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   `TS2SequiturGrammar` CLI prune with this class.
 
 ### Results change (library, rulings 23 and 71)
-- **Sequitur occurrences come from the parse tree (ruling 23, GI-A2-01):** a rule used inside
+- **Sequitur occurrences come from the parse tree (ruling 23, GI-A2-01, #48):** a rule used inside
   another rule now lists an occurrence in every copy of that rule, as RePair does. Before (2.1.1
   too), it listed only the copies replaced while the rule formed: `a a b a a b a a` gave
   R2 = `a a` at [3, 6], now [0, 3, 6]. Rule strings are unchanged; rules gain occurrences
@@ -110,19 +110,19 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   ecg0606 at the README settings (window 150, PAA 6, alphabet 4, EXACT) Sequitur has 310
   occurrences and intervals (was 262), cov.dpth 22.4 (was 19.0), max.freq 12 (was 11), and
   pruning keeps 5 rules (was 6, R0 included) with the same cover. RePair is unchanged.
-- **R0 (ruling 71, GI-A2-12):** both algorithms give R0 one occurrence at 0, one interval
+- **R0 (ruling 71, GI-A2-12, #48):** both algorithms give R0 one occurrence at 0, one interval
   [0, n) and lengths n. Before, Sequitur's R0 had no occurrences, and RePair's R0 no interval
   and lengths -1 (still -1 when `buildIntervals` is not called).
 
 ### Now an error (library, ruling 69)
-- **Reserved tokens (GI-A2-08):** `SequiturFactory.runSequitur`, `RePairFactory.buildGrammar`
+- **Reserved tokens (GI-A2-08, #48):** `SequiturFactory.runSequitur`, `RePairFactory.buildGrammar`
   and `NewRepair.parse` throw IllegalArgumentException, naming the token and its position, for
   a token that starts with `R`, is an integer of 100000 or more, or contains `$` or `\`. Before,
   such tokens were read as rules or broke the expansion: `a b a b R1 R1` expanded to
   `a b a b a b a b`. SAX words are not affected.
 
 ### Interface changes (library, rulings 23, 69 and 70)
-- **Pruning leaves its input alone (ruling 70, GI-A2-09):** `RulePrunerFactory.performPruning`
+- **Pruning leaves its input alone (ruling 70, GI-A2-09, #48):** `RulePrunerFactory.performPruning`
   returns new records and no longer writes the pruned rule strings into the caller's grammar
   (on ecg0606, Sequitur, window 100, PAA 5, alphabet 4, EXACT, the input's grammar size went
   from 1,775 to 4,117 bytes). The pruned rules are the same.
