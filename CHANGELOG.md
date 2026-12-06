@@ -334,19 +334,23 @@ on them, such as pruned rule sets. `RulePrunerPrinter`'s `-b` grid now includes 
   JCommander changes nothing here.
 - **Results change, NaN (GI-A2-02):** NaN values are filled by linear interpolation before SAX,
   as `TSProcessor.interpolateNaN` does; leading and trailing NaN take the nearest value. Before,
-  NaN reached the SAX words and `approxDist` was NaN. On a 400-point sine with NaN at 100 and
-  101, `RulePrunerPrinter`'s best point has `approxDist` 0.4779 (was NaN), and Sequitur finds
-  the 22 rules of the sine without NaN (was 21).
+  NaN reached the SAX words and `approxDist` was NaN. A series with NaN now gives the same
+  results as the series filled by `interpolateNaN`. On a 400-point sine with NaN at 100 and 101,
+  `RulePrunerPrinter -b "10 30 10 2 4 2 3 4 1"` gives a best point with `approxDist` 0.4779 (was
+  NaN), and Sequitur at window 30, PAA 4, alphabet 4, EXACT finds 22 rules (was 21).
 - **Results change, SD:** with jmotif-sax's corrected SD, a PAA value that is 0 up to rounding
   can land on the other side of the middle cut, which changes one letter in rare windows: 81 of
   the 1.17 million windows of the five README table series whose rows change (ECG 300: 10,155
   Sequitur rules, was 10,131; maximum frequency 834, was 933). A flat window whose SD was NaN
-  now gives middle letters (asys40: up to 139 of 7,441 windows). No letter changed because of
-  the new cuts.
-- **Results change, approximation distance:** a window below the threshold counts as zeros. On
-  asys40 (window 30, PAA 4, alphabet 4, MINDIST) `approxDist` falls from 1.575 to 0.467, on
-  gps_track from 217.4 to 0.484. Other distances move by at most 1.3e-12 relative, so
-  `RulePrunerPrinter` output files differ in the last digits.
+  now gives middle letters (asys40 at window 50, PAA 5, alphabet 5: 159 of 7,451 windows). No
+  letter changed because of the new cuts.
+- **Results change, approximation distance:** a window below the threshold counts as zeros, so
+  `approxDist` changes on a series that has such windows, mostly downward. At window 30, PAA 4,
+  alphabet 4 it falls from 1.575 to 0.467 on asys40, from 217.4 to 0.484 on gps_track and by
+  4.6% on mitdbx_108 (13% at window 20, PAA 3, alphabet 3); on stdb_308 it rises by 8.3e-5
+  relative. Where no window is below the threshold, distances move only in the last digits, by
+  at most 2.4e-12 relative on 120 such grid points of the test data, so `RulePrunerPrinter`
+  output files differ there too.
 - **Now an error (GI-A2-11):** +Inf or -Inf in a series (`series must be finite, got Inf at
   index 100`), a series of NaN only, and, in the library methods, a threshold of 0, a negative
   value, NaN or +Infinity throw `IllegalArgumentException`. Before, all of these ran, with
