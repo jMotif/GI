@@ -53,20 +53,18 @@ public class RulePrunerPrinter {
     // an argument that starts with @ is taken literally, not as a file of arguments
     JCommander jct = JCommander.newBuilder().addObject(params).expandAtSign(false).build();
 
-    if (0 == args.length) {
-      // no arguments: -d and -o are missing, an argument error like any other missing option
-      StringBuilder usage = new StringBuilder();
-      jct.getUsageFormatter().usage(usage);
-      System.err.println(usage);
-      System.exit(-1);
-    }
-
     try {
       jct.parse(args);
     }
     catch (ParameterException e) {
-      // a bad argument such as --threshold 0: print the reason, not a stack trace
-      System.err.println(e.getMessage());
+      // a bad, unknown or missing argument such as --threshold 0 or a bad -b grid: one Error:
+      // line, not a stack trace; with no arguments at all (-d and -o missing) the usage follows
+      System.err.println("Error: " + e.getMessage());
+      if (0 == args.length) {
+        StringBuilder usage = new StringBuilder();
+        jct.getUsageFormatter().usage(usage);
+        System.err.println(usage);
+      }
       System.exit(-1);
     }
     if (params.help) {

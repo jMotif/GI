@@ -17,7 +17,7 @@ import net.seninp.gi.rulepruner.RulePrunerPrinter;
 
 /**
  * Runs each CLI in a child JVM: an unknown option, a missing -d or -o, a bad -b grid or a bad
- * --subsample prints one message line with no stack trace, exits with the code of the CLI's other
+ * --subsample prints one {@code Error:} line with no stack trace, exits with the code of the CLI's other
  * parsing errors and writes nothing; --help prints the usage and exits 0. Each bad run would
  * succeed without the bad argument, as it did before for the unknown option and --subsample 2.
  * RulePrunerPrinter's grid maxima are inclusive, and an argument that starts with @ is a file
@@ -91,8 +91,37 @@ public class TestCliOptionsExit {
     Path dir = Files.createTempDirectory("cli-options");
     File output = dir.resolve("out.txt").toFile();
     Result r = run(TS2Grammar.class, "-d", DATA, "-o", output.getPath(), "--bogus", "5");
-    assertMessageOnly(r, "unknown option: --bogus");
+    assertMessageOnly(r, "Error: unknown option: --bogus");
     assertEquals(1, r.exitCode);
+    assertFalse("wrote output", output.exists());
+  }
+
+  /**
+   * An argument error starts with Error:, as the errors found after parsing do (ruling 76). Before,
+   * TS2Grammar printed "the window size must be at least 2, got 1" alone.
+   */
+  @Test(timeout = 120000)
+  public void ts2GrammarArgumentErrorStartsWithError() throws Exception {
+    Path dir = Files.createTempDirectory("cli-options");
+    File output = dir.resolve("out.txt").toFile();
+    Result r = run(TS2Grammar.class, "-d", DATA, "-o", output.getPath(), "-w", "1");
+    assertMessageOnly(r, "Error: the window size must be at least 2, got 1");
+    assertEquals(1, r.exitCode);
+    assertFalse("wrote output", output.exists());
+  }
+
+  /**
+   * An argument error starts with Error:, as the errors found after parsing do (ruling 76). Before,
+   * RulePrunerPrinter printed "unknown option: --bogus" alone.
+   */
+  @Test(timeout = 120000)
+  public void rulePrunerPrinterArgumentErrorStartsWithError() throws Exception {
+    Path dir = Files.createTempDirectory("cli-options");
+    File output = dir.resolve("out.txt").toFile();
+    Result r = run(RulePrunerPrinter.class, "-d", DATA, "-o", output.getPath(), "-b", GRID,
+        "--bogus");
+    assertMessageOnly(r, "Error: unknown option: --bogus");
+    assertEquals(255, r.exitCode & 0xFF);
     assertFalse("wrote output", output.exists());
   }
 
@@ -121,7 +150,8 @@ public class TestCliOptionsExit {
         args.add(c[1]);
       }
       Result r = run(RulePrunerPrinter.class, args.toArray(new String[0]));
-      assertMessageOnly(r, c[2]);
+      // an argument error starts with Error: too (ruling 76)
+      assertMessageOnly(r, "Error: " + c[2]);
       // System.exit(-1): 255 on Linux and macOS, -1 on Windows
       assertEquals(c[0], 255, r.exitCode & 0xFF);
       assertFalse(c[0] + " wrote output", output.exists());
@@ -241,16 +271,16 @@ public class TestCliOptionsExit {
     File output = dir.resolve("out.txt").toFile();
     // before, TS2Grammar read the data, inferred the grammar and ended in a NullPointerException
     Result r = run(TS2Grammar.class, "-d", DATA);
-    assertMessageOnly(r, "The following option is required: [--data_out | -o]");
+    assertMessageOnly(r, "Error: The following option is required: [--data_out | -o]");
     assertEquals(1, r.exitCode);
     r = run(TS2Grammar.class, "-o", output.getPath());
-    assertMessageOnly(r, "The following option is required: [--data_in | -d]");
+    assertMessageOnly(r, "Error: The following option is required: [--data_in | -d]");
     assertEquals(1, r.exitCode);
     r = run(RulePrunerPrinter.class, "-o", output.getPath(), "-b", GRID);
-    assertMessageOnly(r, "The following option is required: [--data | -d]");
+    assertMessageOnly(r, "Error: The following option is required: [--data | -d]");
     assertEquals(255, r.exitCode & 0xFF);
     r = run(RulePrunerPrinter.class, "-d", DATA, "-b", GRID);
-    assertMessageOnly(r, "The following option is required: [--out | -o]");
+    assertMessageOnly(r, "Error: The following option is required: [--out | -o]");
     assertEquals(255, r.exitCode & 0xFF);
     assertFalse("wrote output", output.exists());
   }

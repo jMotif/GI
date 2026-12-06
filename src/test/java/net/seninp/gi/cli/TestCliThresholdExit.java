@@ -14,13 +14,13 @@ import org.junit.Test;
 import net.seninp.gi.rulepruner.RulePrunerPrinter;
 
 /**
- * Runs each CLI in a child JVM with --threshold 0: stderr must be the one-line message with no
+ * Runs each CLI in a child JVM with --threshold 0: stderr must be one Error: line with no
  * stack trace, and the exit code the one the CLI's other parsing errors use. The CLIs call
  * System.exit, so they cannot run in the test JVM.
  */
 public class TestCliThresholdExit {
 
-  private static final String MESSAGE = "normalization threshold must be finite and > 0, got 0.0";
+  private static final String MESSAGE = "Error: normalization threshold must be finite and > 0, got 0.0";
 
   /** The child's exit code and stderr lines. */
   private static final class Result {
@@ -83,7 +83,7 @@ public class TestCliThresholdExit {
   /** +Infinity gets the same message and exit code as 0; before, both CLIs accepted it. */
   @Test(timeout = 120000)
   public void infinityGetsTheSameMessageAndExitCode() throws Exception {
-    String message = "normalization threshold must be finite and > 0, got Infinity";
+    String message = "Error: normalization threshold must be finite and > 0, got Infinity";
     Result r = run(TS2Grammar.class, "--threshold", "Infinity");
     assertMessageOnly(r, message);
     assertEquals(1, r.exitCode);

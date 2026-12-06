@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,8 +21,8 @@ import net.seninp.gi.rulepruner.RulePrunerPrinter;
  * Runs each CLI in a child JVM (TestCliOptionsExit.run: killed on timeout) on errors found after
  * parsing: a missing input, an output that cannot be written and a series of NaN only print one
  * {@code Error:} line, exit with the CLI's argument-error code (TS2Grammar 1, RulePrunerPrinter
- * 255) and write no output. With no arguments, each CLI prints the usage on stderr and exits with
- * that code. Also checks TS2Grammar's output file against the intervals it lists, and a
+ * 255) and write no output. With no arguments, each CLI prints an Error: line and the usage on
+ * stderr and exits with that code. Also checks TS2Grammar's output file against the intervals it lists, and a
  * RulePrunerPrinter grid point whose PAA size equals the window.
  */
 public class TestCliRunErrors {
@@ -238,7 +239,8 @@ public class TestCliRunErrors {
         { "-p", "31", "the PAA size 31 exceeds the window size 30" } };
     for (String[] c : cases) {
       Result r = ts2Grammar(DATA, out, c[0], c[1]);
-      assertEquals(c[2], Arrays.asList(c[2]), r.stderr);
+      // an argument error starts with Error: (ruling 76)
+      assertEquals(c[2], Arrays.asList("Error: " + c[2]), r.stderr);
       assertEquals(c[2], 1, r.exitCode);
       assertFalse(c[2], new File(out).exists());
     }
@@ -249,24 +251,32 @@ public class TestCliRunErrors {
   }
 
   /**
-   * No arguments is a missing required option: the usage on stderr, nothing on stdout, and the
-   * argument-error code. Before, TS2Grammar exited 10 and RulePrunerPrinter 0.
+   * No arguments is a missing required option: one Error: line naming -d and -o, then the usage,
+   * on stderr, nothing on stdout, and the argument-error code. Before, TS2Grammar exited 10 and
+   * RulePrunerPrinter 0; until ruling 76 the usage came without the Error: line.
    */
   @Test(timeout = 240000)
   public void noArgumentsPrintTheUsageAndExitWithTheArgumentErrorCode() throws Exception {
     Result r = TestCliOptionsExit.run(TS2Grammar.class);
     assertEquals(1, r.exitCode);
     assertEquals(Collections.emptyList(), r.stdout);
-    assertEquals("Usage: <main class> [options]", r.stderr.get(0));
-    assertTrue(r.stderr.contains("  * --data_in, -d"));
-    assertEquals(TestCliOptionsExit.run(TS2Grammar.class, "--help").stdout, r.stderr);
+    assertMissingBoth(r.stderr.get(0), "[--data_in | -d]", "[--data_out | -o]");
+    assertEquals(TestCliOptionsExit.run(TS2Grammar.class, "--help").stdout,
+        r.stderr.subList(1, r.stderr.size()));
 
     r = TestCliOptionsExit.run(RulePrunerPrinter.class);
     assertEquals(255, code(r));
     assertEquals(Collections.emptyList(), r.stdout);
-    assertEquals("Usage: <main class> [options]", r.stderr.get(0));
-    assertTrue(r.stderr.contains("  * --data, -d"));
-    assertEquals(TestCliOptionsExit.run(RulePrunerPrinter.class, "-h").stdout, r.stderr);
+    assertMissingBoth(r.stderr.get(0), "[--data | -d]", "[--out | -o]");
+    assertEquals(TestCliOptionsExit.run(RulePrunerPrinter.class, "-h").stdout,
+        r.stderr.subList(1, r.stderr.size()));
+  }
+
+  /** JCommander names the missing options in no fixed order. */
+  private static void assertMissingBoth(String line, String in, String out) {
+    String prefix = "Error: The following options are required: ";
+    assertTrue(line,
+        line.equals(prefix + in + ", " + out) || line.equals(prefix + out + ", " + in));
   }
 
   /**
@@ -386,6 +396,25 @@ public class TestCliRunErrors {
       return new int[0];
     }
     return Arrays.stream(body.split(", ")).mapToInt(Integer::parseInt).toArray();
+  }
+
+  /**
+   * A write that fails after the output check passed leaves no partial file. A lone surrogate
+   * cannot be encoded, so the write fails once the file exists.
+   */
+  @Test
+  public void aFailedWriteLeavesNoFile() throws Exception {
+    Path out = Files.createTempDirectory("cli-errors").resolve("out.txt");
+    CliChecks.checkOutput(out.toString());
+    try {
+      CliChecks.writeOutput(out.toString(), "1,2\n\uD800x\n");
+      throw new AssertionError("the write did not fail");
+    }
+    catch (IOException e) {
+      String prefix = "cannot write output file " + out + ": ";
+      assertTrue(e.getMessage(), e.getMessage().startsWith(prefix));
+    }
+    assertFalse("left a partial file", Files.exists(out));
   }
 
   /**

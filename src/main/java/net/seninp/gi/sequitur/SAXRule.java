@@ -515,6 +515,15 @@ public class SAXRule {
     return pos;
   }
 
+  /**
+   * The rules as records, R0 first. R0 occurs once, at 0.
+   * {@link SequiturFactory#updateRuleIntervals} gives R0 one interval, the whole series [0, n), and
+   * length n. Without a series (this method alone, as for a string) R0 has no interval and keeps
+   * the old sentinel: mean length null and min-max length "0 - 0". RePair's sentinel differs (see
+   * {@link net.seninp.gi.repair.RePairGrammar#toGrammarRulesData()}).
+   *
+   * @return the grammar rules.
+   */
   public GrammarRules toGrammarRulesData() {
     getSAXRules();
     expandRules();
