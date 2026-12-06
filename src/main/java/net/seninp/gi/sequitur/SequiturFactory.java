@@ -43,9 +43,13 @@ public final class SequiturFactory {
    * @param inputString the string to digest.
    * 
    * @return The top rule handler (i.e. R0).
+   * @throws IllegalArgumentException if a token starts with R, is an integer of 100000 or more,
+   *     or contains $ or \ (see {@link GIUtils#checkTokens(String)}).
    * @throws Exception if error occurs.
    */
   public static SAXRule runSequitur(String inputString) throws Exception {
+
+    GIUtils.checkTokens(inputString);
 
     LOGGER.trace("digesting the string " + inputString);
 
