@@ -467,7 +467,8 @@ public class SAXRule {
       ruleConteiner.setRuleLevel(currentRule.getLevel());
 
       ruleConteiner.setRuleUseFrequency(currentRule.count);
-      ruleConteiner.setOccurrences(currentRule.getIndexes());
+      // R0 occurs once, at 0
+      ruleConteiner.setOccurrences(0 == processedRules ? new int[] { 0 } : currentRule.getIndexes());
 
       g.ruleRecords.add(ruleConteiner);
 

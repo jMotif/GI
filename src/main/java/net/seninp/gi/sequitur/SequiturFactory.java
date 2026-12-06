@@ -155,6 +155,15 @@ public final class SequiturFactory {
       // here we construct the array of rule intervals
       ArrayList<RuleInterval> resultIntervals = new ArrayList<RuleInterval>();
 
+      // R0 occurs once, at 0, and covers the whole series
+      if (0 == ruleContainer.getRuleNumber()) {
+        resultIntervals.add(new RuleInterval(0, originalTimeSeries.length));
+        ruleContainer.setRuleIntervals(resultIntervals);
+        ruleContainer.setMeanLength(originalTimeSeries.length);
+        ruleContainer.setMinMaxLength(new int[] { originalTimeSeries.length });
+        continue;
+      }
+
       // array of all words of this rule expanded form
       // String[] expandedRuleSplit = ruleContainer.getExpandedRuleString().trim().split(" ");
       int expandedRuleLength = GIUtils.countWords(ruleContainer.getExpandedRuleString());
@@ -198,11 +207,6 @@ public final class SequiturFactory {
 
         lengths[lengthCounter] = endPos - startPos;
         lengthCounter++;
-      }
-      if (0 == ruleContainer.getRuleNumber()) {
-        resultIntervals.add(new RuleInterval(0, originalTimeSeries.length));
-        lengths = new int[1];
-        lengths[0] = originalTimeSeries.length;
       }
       ruleContainer.setRuleIntervals(resultIntervals);
       ruleContainer.setMeanLength((int) GIUtils.mean(lengths));
