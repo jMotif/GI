@@ -37,10 +37,10 @@ public class GIUtils {
   /**
    * Checks the tokens of a string given to Sequitur or RePair, before any inference. Rule strings
    * name rules "R" plus a number, Sequitur names its non-terminals by the integer 100000 plus the
-   * rule index, and RePair expands rules with regular-expression replacement. A token that starts
-   * with {@code R}, is an integer of 100000 or more, or contains {@code $} or {@code \} would be
-   * read as a rule or break the expansion, so it is rejected. SAX words (lower-case letters) always
-   * pass.
+   * rule index, and both algorithms expand R0 by searching its string for {@code R}, so a token
+   * that contains {@code R} anywhere, is an integer of 100000 or more, or contains {@code $} or
+   * {@code \} would be read as a rule or break the expansion; it is rejected. SAX words (lower-case
+   * letters) always pass.
    *
    * @param input the space-separated tokens; null passes.
    * @throws IllegalArgumentException naming the first token that fails, and its position.
@@ -54,8 +54,8 @@ public class GIUtils {
     while (st.hasMoreTokens()) {
       String token = st.nextToken();
       String reason = null;
-      if (token.charAt(0) == 'R') {
-        reason = "starts with R";
+      if (token.indexOf('R') >= 0) {
+        reason = "contains R";
       }
       else if (token.indexOf('$') >= 0 || token.indexOf('\\') >= 0) {
         reason = "contains $ or \\";
