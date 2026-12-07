@@ -121,7 +121,7 @@ These differences affect the time series analysis built on the grammar, such as 
 
 ## What's new
 
-2.2.0 (2026-12-06):
+2.2.0 (2026-12-07):
 
 * **results change:** RePair intervals, yields and tie order, Sequitur occurrences, R0 and rule pruning; depends on **jmotif-sax 2.1.0** (NaN imputed, infinite values rejected)
 * the CLIs report bad arguments, grids and files with one `Error:` line; `RulePrunerPrinter -b` maxima are inclusive
