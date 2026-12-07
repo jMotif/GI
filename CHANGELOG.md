@@ -5,7 +5,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 Dates are those of the release tags. The entries before 2.0.0 summarize the release
 history kept in the README.
 
-## [2.2.0] — 2026-12-06
+## [2.2.0] — 2026-12-07
 
 ### Results change
 - **RePair rule intervals (GI-2):** under EXACT and MINDIST an occurrence covers every window
@@ -34,8 +34,8 @@ history kept in the README.
   points, was 150, and the best parameters printed can differ. GrammarViz master already
   includes them, for GrammarViz 3.1.0 (#46).
 - **jmotif-sax 2.1.0:** NaN values are filled by linear interpolation before SAX; the corrected
-  standard deviation changes a letter in rare windows and gives flat windows middle letters;
-  `approxDist` counts a window below the threshold as zeros (#49).
+  standard deviation changes a letter in rare windows and gives middle letters to flat windows
+  whose SD came out NaN; `approxDist` counts a window below the threshold as zeros (#49).
 
 ### Now an error
 - **Reserved tokens (rulings 69, 74):** `runSequitur`, `RePairFactory.buildGrammar` and
@@ -88,7 +88,7 @@ history kept in the README.
   jmotif-sax 2.1.0's reader, so later positions shift; only `NaN` keeps its place (ruling 77).
 - **Build:** a javadoc error fails the release build (#47); CI resolves the pinned jmotif-sax
   from Maven Central instead of installing SAX master (GI-7, #34).
-- **README:** the Sequitur and RePair table is regenerated with this release (#35, #48, #49).
+- **README:** the Sequitur and RePair table is regenerated with this release (#35, #39, #48, #49).
 - **Version:** 2.2.0. Between 2.1.1 and this release master was `2.1.2-SNAPSHOT`, then
   `2.2.0-SNAPSHOT`; before, it carried the released `2.1.1` (#34, #35).
 
