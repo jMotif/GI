@@ -3,7 +3,7 @@
 All notable changes to jmotif-gi are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 Dates are those of the release tags. The entries before 2.0.0 summarize the release
-history kept in the README.
+history that the README held until December 2026.
 
 ## [Unreleased]
 
@@ -24,6 +24,8 @@ cannot be mistaken for the released 2.2.0 jar.
   parse tree, copies inside other rules included, as RePair does, and no longer lists token 0
   where its words do not occur. On ecg0606 (window 150, PAA 6, alphabet 4, EXACT) the rules
   other than R0 have 310 occurrences, 311 with R0's; 2.1.1 had 262 (#39, #48).
+  In the README table (window 150, PAA 6, alphabet 4, EXACT) this raises Sequitur's cov.dpth
+  on all 16 series (ECG 0606 from 19.0 to 22.4) and, with jmotif-sax 2.1.0, max.freq on 3.
 - **R0 (ruling 71):** both algorithms give R0 one occurrence at 0, one interval [0, n) and
   length n. Callers that sum intervals over all rules now count R0 for RePair too (#48).
 - **Rule pruning (GI-6):** pruning stops when no rule covers a new point, then swaps one rule in
@@ -41,6 +43,9 @@ cannot be mistaken for the released 2.2.0 jar.
 - **jmotif-sax 2.1.0:** NaN values are filled by linear interpolation before SAX; the corrected
   standard deviation changes a letter in rare windows and gives middle letters to flat windows
   whose SD came out NaN; `approxDist` counts a window below the threshold as zeros (#49).
+  The corrected standard deviation changes the SAX word of 81 of the 1.17 million windows in
+  ECG 300, ECG 318, NPRS 43, NPRS 44 and TEK14, which moves the rule counts of those five
+  series in the README table by up to 24.
 
 ### Now an error
 - **Reserved tokens (rulings 69, 74):** `runSequitur`, `RePairFactory.buildGrammar` and
@@ -146,6 +151,7 @@ Audit evidence, with numbers and reproductions: <https://github.com/jMotif/GI/bl
 ### Changed
 - **Dependencies:** `com.apporiented:hierarchical-clustering` 1.1.0 replaced by the
   maintained drop-in fork **`net.seninp:hierarchical-clustering` 2.0.0** (same Java packages).
+  jmotif-sax 2.0.1 → 2.0.2.
 - **CI:** removed the source-install of jmotif-sax — the pom's pinned version resolves
   from Maven Central, so the source-built jar was never used (CI silently tested against
   different dependency code than local builds). *Correction:* the source-built jar was used.
@@ -179,10 +185,17 @@ Stack alignment release: depends on **jmotif-sax 2.0.1**; SLF4J **2.0.9** and Lo
 **1.3.14** (addresses Dependabot serialization advisory on Logback 1.2.x). Published to
 Maven Central.
 
+- Maven dependency scopes tightened (JUnit test-only, Logback runtime); JaCoCo upgraded to
+  0.8.15.
+- CI runs a Java 21/25 matrix; Codecov upload gated to the Java 21 leg.
+- RePair paper golden test aligned with jmotif-R/saxpy (`xxx` token, `R4 xxx R4`).
+
 ## [2.0.0] — 2026-06-28
 
 First release of the aligned 2.x line. See git tag `jmotif-gi-2.0.0` and
 [jmotif-conformance](https://github.com/jMotif/jmotif-conformance) RePair golden tests.
+
+- **The build now targets Java 21** (was Java 8); depends on **jmotif-sax 2.0.0**.
 
 (This entry was dated 2026-06-30, the day the GitHub release page was created; the tag
 and the Maven Central upload are dated 2026-06-28.)
@@ -213,7 +226,7 @@ and the Maven Central upload are dated 2026-06-28.)
 
 ## [0.8.6] — 2015-11-24
 
-- Pre-1.0 release with an improved RePair implementation.
+- Pre-1.0 release: grammar statistics and coverage functions.
 
 ## [0.1.0 – 0.8.5] — 2015-06-17 to 2015-11-04
 
